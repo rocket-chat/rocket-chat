@@ -56,9 +56,7 @@ class Harness:
         return FakeSandboxDriver(mirror_root=str(self.tmp / "sandbox"))
 
     async def agent(self, org: str, **fields: Any) -> str:
-        await save_org_config(
-            None, org, "harness", {"org_keys": True}, []
-        )
+        await save_org_config(None, org, "harness", {"org_keys": True}, [])
         harness = fields.pop("harness", {"kind": "claude_code", "auth": "api_key"})
         persona = AgentPersonaModel(
             id=f"persona-{org}",
