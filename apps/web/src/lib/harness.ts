@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { HarnessKind } from "../types/mission";
 
 /** A model a harness CLI can run (`/v1/harness`). */
@@ -60,6 +61,17 @@ export interface Runner {
   capabilities: Record<string, unknown>;
   last_seen_at: number;
   created_at: number;
+  /** The latest plan usage its CLI reported, per harness kind. */
+  quota: Partial<Record<HarnessKind, HarnessQuota>>;
+}
+
+/** A member's plan usage as a CLI last reported it (`/v1/harness/quota`). */
+export interface PlanUsage {
+  kind: HarnessKind;
+  title: string;
+  source: "subscription" | "runner";
+  name: string;
+  quota: HarnessQuota;
 }
 
 export interface RunnerCreated {
@@ -94,6 +106,41 @@ export const connectSubscription = (token: string, label: string, acceptTerms: b
   send<Subscription>("/v1/harness/subscriptions", "POST", { provider: "anthropic", token, label, accept_terms: acceptTerms });
 export const acceptSubscriptionTerms = (id: string) => send<Subscription>(`/v1/harness/subscriptions/${id}/accept-terms`, "POST");
 export const disconnectSubscription = (id: string) => send<void>(`/v1/harness/subscriptions/${id}`, "DELETE");
+
+export const listPlanUsage = () => send<PlanUsage[]>("/v1/harness/quota", "GET");
+
+/** The member's stored plan usage, newest first, while `enabled`; reloaded when `refreshKey` changes. */
+export function usePlanUsage(enabled = true, refreshKey: unknown = null): PlanUsage[] {
+  const [usage, setUsage] = useState<PlanUsage[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let current = true;
+    listPlanUsage().then(
+      (found) => current && setUsage(found),
+      () => current && setUsage([]),
+    );
+    return () => {
+      current = false;
+    };
+  }, [enabled, refreshKey]);
+  return enabled ? usage : [];
+}
+
+/** The stored usage that fits a harness run: the runner's when it runs there, else the subscription's. */
+export function planUsageFor(usage: PlanUsage[], kind: string, host?: string): PlanUsage | undefined {
+  const mine = usage.filter((u) => u.kind === kind);
+  const preferred = host === "runner" ? "runner" : "subscription";
+  return mine.find((u) => u.source === preferred) ?? mine[0];
+}
+
+/** "as of 14:32 · 12 min ago": when the CLI last reported the plan's usage; "" when never. */
+export function seenAgo(asOf: number | undefined, now: number = Date.now()): string {
+  if (!asOf) return "";
+  const seconds = Math.max(0, Math.round(now / 1000 - asOf));
+  const at = new Date(asOf * 1000).toLocaleString([], { weekday: seconds > 86400 ? "short" : undefined, hour: "2-digit", minute: "2-digit" });
+  const ago = seconds < 60 ? "just now" : seconds < 3600 ? `${Math.round(seconds / 60)} min ago` : seconds < 86400 ? `${Math.round(seconds / 3600)} h ago` : `${Math.round(seconds / 86400)} d ago`;
+  return `as of ${at} · ${ago}`;
+}
 
 export const listRunners = () => send<Runner[]>("/v1/harness/runners", "GET");
 export const createRunner = (name: string) => send<RunnerCreated>("/v1/harness/runners", "POST", { name });

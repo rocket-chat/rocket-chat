@@ -18,8 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `helm`: `harness.toolsImage`, `harness.subscriptionsInSandboxes`, `harness.disabledKinds`, `harness.idleSeconds`; releases publish the harness tools image and attach the runner wheel.
 
 ### Changed
+- `web`: a member's plan usage (Claude Code, Codex) shows in the session header between turns, in the usage panel and on runners too, each with when the CLI last reported it; `GET /v1/harness/quota` lists it, and runners keep the usage their CLI reported (`harness_runners.quota`, migration `075`).
+- `web`: the sidebar opens on **Mine**, your own conversations; your teams' conversations (team missions' runs) and the others shared with you move behind the **Team** and **Shared** icons. `GET /v1/sessions` takes `view` (`personal`, `team`, `shared`, default `all`).
 
 ### Fixed
+- `orchestrator`: a harness follow-up after a few idle minutes no longer fails with "Cannot write to closing transport": exec streams send heartbeats, a warm CLI whose connection dropped is replaced (it resumes its thread), and a write that finds it gone starts a new one. Claude Code's output tokens are counted from each message's final usage, not its first block's.
+- `sandboxes`: a harness tools image on a moving tag (`:dev`, `:latest`, a branch) is pulled again when a sandbox starts (Kubernetes `imagePullPolicy: Always`, Docker a volume per image build); a node kept the first `:dev` it pulled.
 
 ### Security
 - `api`: a credential handed to a harness CLI reaches it on a file descriptor (Claude Code) or its stdin (Codex), never an environment variable, argument or file, and the commands it runs get scrubbed environments. A member's subscription is never in the default key chain, never bound to an agent or shared, and used only for its owner's own requests in sessions nobody else uses; every harness turn is audited (`harness.turn`). Anthropic and OpenAI project keys and runner tokens are now redacted from output.

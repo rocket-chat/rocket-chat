@@ -30,6 +30,7 @@ from sandbox_driver.exceptions import (
     SandboxNotFoundError,
     SandboxTimeoutError,
 )
+from sandbox_driver.image_policy import pull_policy_for
 from sandbox_driver.patcher import apply_unified_diff
 from sandbox_driver.process import DockerProcess, shell_command
 from sandbox_driver.pty import SHELL_LAUNCHER, DockerPty
@@ -262,17 +263,15 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
         Mounted read-only into every harness sandbox, so no sandbox image carries the CLIs and
         a new release's CLIs are a new tools image, never a new sandbox image.
         """
-        name = "rocket-harness-tools-" + re.sub(r"[^A-Za-z0-9_.-]", "-", image)[-120:]
+        # Named after the image's id, not its tag: a new build of a moving tag (``:dev``)
+        # gets a new volume instead of the one filled from the previous build.
+        name = "rocket-harness-tools-" + self._harness_tools_image(image).split(":")[-1][:32]
         try:
             self._client.volumes.get(name)
             return name
         except docker.errors.NotFound:
             pass
         self._client.volumes.create(name=name, labels={"rocket.managed": "true"})
-        try:
-            self._client.images.get(image)
-        except docker.errors.ImageNotFound:
-            self._client.images.pull(image)
         try:
             self._client.containers.run(
                 image,
@@ -286,6 +285,19 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
             self._client.volumes.get(name).remove(force=True)
             raise
         return name
+
+    def _harness_tools_image(self, image: str) -> str:
+        """The id of ``image``, pulled again first when its tag moves."""
+        if pull_policy_for(image) == "Always":
+            try:
+                return str(self._client.images.pull(image).id)
+            except docker.errors.APIError:
+                # Offline or the registry is down: the copy already here still works.
+                logger.warning("Could not pull %s; using the local copy", image)
+        try:
+            return str(self._client.images.get(image).id)
+        except docker.errors.ImageNotFound:
+            return str(self._client.images.pull(image).id)
 
     async def hibernate_sandbox(self, session_id: str) -> None:
         def _sync_hibernate() -> None:

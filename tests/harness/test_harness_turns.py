@@ -318,6 +318,12 @@ async def test_a_runner_runs_the_turn_with_the_members_own_token(
     harness.script(
         [
             {"tool": "Bash", "input": {"command": "pytest -q"}, "result": "1 passed"},
+            {
+                "rate_limit": {
+                    "status": "allowed",
+                    "unifiedWindows": {"five_hour": {"utilization": 0.4, "status": "allowed"}},
+                }
+            },
             {"answer": "Tests pass."},
         ]
     )
@@ -339,3 +345,8 @@ async def test_a_runner_runs_the_turn_with_the_members_own_token(
         outcome.session.metadata["harness_threads"]["claude_code:runner"]["id"] == "fake-thread-1"
     )
     assert (home / "sessions").is_dir()
+    # The member's own plan usage, kept on the runner that ran it: no subscription is stored.
+    from api.services.harness.runners import member_runners
+
+    kept = (await member_runners(None, org, "u1"))[0].quota["claude_code"]
+    assert kept["windows"]["five_hour"]["utilization"] == 40.0 and kept["as_of"] > 0

@@ -290,6 +290,10 @@ class HarnessRunnerModel(Base):
     capabilities: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"), nullable=True
     )
+    # The latest plan usage its CLI reported, per harness kind (each with ``as_of``).
+    quota: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True
+    )
     # ``container`` (jobs run in a local container) or ``native`` (on the machine itself).
     isolation: Mapped[str] = mapped_column(String(20), nullable=False, default="container")
     # The API replica holding the runner's socket ("" while it is offline).

@@ -12,13 +12,17 @@ import {
   listRunners,
   listSubscriptions,
   removeRunner,
+  HARNESS_TITLES,
+  seenAgo,
   WINDOW_LABELS,
   windowSummary,
   type HarnessOverview,
+  type HarnessQuota,
   type Runner,
   type RunnerCreated,
   type Subscription,
 } from "../../lib/harness";
+import type { HarnessKind } from "../../types/mission";
 
 const card = "space-y-3 rounded-xl border border-border bg-surface p-4";
 
@@ -97,14 +101,10 @@ export const SubscriptionsPanel: React.FC = () => {
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Disconnect
               </button>
             </div>
-            {windows.length > 0 && (
-              <ul className="flex flex-wrap gap-3 text-muted-foreground" data-testid="subscription-quota">
-                {windows.map(([name, window]) => (
-                  <li key={name}>
-                    {WINDOW_LABELS[name] ?? name}: {windowSummary(window) || "unknown"}
-                  </li>
-                ))}
-              </ul>
+            {windows.length > 0 ? (
+              <PlanWindows quota={item.quota} testId="subscription-quota" />
+            ) : (
+              <p className="text-muted-foreground">Plan usage shows after your first turn on it.</p>
             )}
             {!item.terms_accepted && overview && (
               <div className="space-y-1 rounded-md bg-amber-500/5 p-2">
@@ -197,6 +197,12 @@ export const RunnersPanel: React.FC = () => {
               {runner.version && <span className="text-muted-foreground">v{runner.version}</span>}
               {runner.isolation === "native" && <span className="text-amber-600">no container</span>}
             </span>
+            {Object.entries(runner.quota ?? {}).map(([kind, quota]) => (
+              <div key={kind} className="basis-full">
+                <span className="text-foreground">{HARNESS_TITLES[kind as HarnessKind] ?? kind}</span>
+                <PlanWindows quota={quota ?? null} testId="runner-quota" />
+              </div>
+            ))}
             <button
               type="button"
               aria-label={`Remove ${runner.name}`}
@@ -231,5 +237,28 @@ export const RunnersPanel: React.FC = () => {
         </div>
       )}
     </section>
+  );
+};
+
+/** A plan's windows and when its CLI last reported them: the figures are only that recent. */
+const PlanWindows: React.FC<{ quota: HarnessQuota | null; testId: string }> = ({ quota, testId }) => {
+  const windows = Object.entries(quota?.windows ?? {});
+  if (windows.length === 0) return null;
+  const seen = seenAgo(quota?.as_of);
+  return (
+    <div data-testid={testId} className="space-y-0.5 text-muted-foreground">
+      <ul className="flex flex-wrap gap-3">
+        {windows.map(([name, window]) => (
+          <li key={name}>
+            {WINDOW_LABELS[name] ?? name}: {windowSummary(window) || "unknown"}
+          </li>
+        ))}
+      </ul>
+      {seen && (
+        <p data-testid={`${testId}-seen`} className="text-[11px]">
+          Reported by the CLI during your latest turn, {seen}. It changes as you use your plan elsewhere.
+        </p>
+      )}
+    </div>
   );
 };

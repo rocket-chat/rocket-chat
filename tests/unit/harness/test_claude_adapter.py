@@ -242,3 +242,51 @@ def test_helpers_read_results_todos_and_quota() -> None:
     ]
     quota = quota_of({"rateLimitType": "five_hour", "status": "rejected", "resetsAt": 10})
     assert quota["windows"] == {"five_hour": {"status": "rejected", "resets_at": 10}}
+
+
+async def test_a_streamed_messages_usage_takes_its_final_output_tokens() -> None:
+    sink = RecordingSink()
+    adapter = ClaudeCodeAdapter(launch(), sink)
+    start = {
+        "id": "m1",
+        "model": "claude-sonnet-5-5",
+        "usage": {"input_tokens": 3, "cache_read_input_tokens": 100, "output_tokens": 1},
+    }
+    lines = [
+        {"type": "stream_event", "event": {"type": "message_start", "message": start}},
+        # Sent per block while the message is still being written: its output count is partial.
+        {
+            "type": "assistant",
+            "message": {
+                "id": "m1",
+                "model": "claude-sonnet-5-5",
+                "content": [{"type": "text", "text": "a"}],
+                "usage": {"input_tokens": 3, "output_tokens": 5},
+            },
+        },
+        {
+            "type": "stream_event",
+            "event": {"type": "message_delta", "usage": {"output_tokens": 292}},
+        },
+        {"type": "stream_event", "event": {"type": "message_stop"}},
+        {
+            "type": "assistant",
+            "message": {
+                "id": "m1",
+                "model": "claude-sonnet-5-5",
+                "content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {}}],
+                "usage": {"input_tokens": 3, "output_tokens": 5},
+            },
+        },
+    ]
+    for line in lines:
+        await adapter.on_line(json.dumps(line))
+
+    assert len(sink.usages) == 1
+    usage = sink.usages[0]
+    assert (usage.model, usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (
+        "claude-sonnet-5-5",
+        3,
+        100,
+        292,
+    )

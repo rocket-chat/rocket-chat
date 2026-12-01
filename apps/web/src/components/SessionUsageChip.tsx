@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Coins, Sparkles } from "lucide-react";
 import { useMissionStore } from "../lib/store";
+import { PlanUsageSection } from "./PlanUsage";
 import { useClampIntoViewport } from "../lib/useClampIntoViewport";
 import { useSessionUsage } from "../lib/useSessionUsage";
 import {
@@ -251,6 +252,8 @@ export const SessionUsageChip: React.FC<{ sessionId: string | undefined; running
                 {formatUsd(totals.own_key_cost_usd)} of it was paid with your own provider key.
               </p>
             )}
+
+            <PlanUsageSection />
 
             {usage.models.length > 0 && (
               <div>

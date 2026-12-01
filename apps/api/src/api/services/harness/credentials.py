@@ -20,6 +20,7 @@ from typing import Any
 
 from api.auth.capabilities import Capability, member_has
 from api.services.harness.catalogue import governed_id
+from api.services.harness.runners import merge_quota
 from api.services.model_credentials import (
     CredentialResolver,
     ModelCredentialStore,
@@ -239,11 +240,7 @@ class HarnessCredentials:
         stored = await self._store.get(org_id, credential_id)
         if stored is None:
             return
-        merged: dict[str, Any] = dict(stored.quota or {})
-        windows = dict(merged.get("windows") or {})
-        windows.update(dict(quota.get("windows") or {}))
-        merged.update({k: v for k, v in quota.items() if k != "windows"})
-        merged["windows"] = windows
+        merged = merge_quota(stored.quota, quota)
         await self._store.set_harness_fields(org_id, credential_id, quota=merged)
 
     async def accept_terms(self, org_id: str, credential_id: str) -> StoredCredential | None:

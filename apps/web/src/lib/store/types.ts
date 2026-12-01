@@ -46,6 +46,8 @@ export interface IncomingUserMessage {
 }
 
 export type SessionsScope = "mine" | "organization";
+/** Within "mine": the person's own sessions, their teams' (team missions' runs), the rest shared with them, or every one. */
+export type SessionsView = "personal" | "team" | "shared" | "all";
 
 export interface SessionsSlice {
   session: SessionData | null;
@@ -56,6 +58,7 @@ export interface SessionsSlice {
   sessionsIncludeArchived: boolean;
   /** "mine": own and shared sessions; "organization": every session (administrators). */
   sessionsScope: SessionsScope;
+  sessionsView: SessionsView;
   hasOlderHistory: boolean;
   isLoadingOlderHistory: boolean;
   historyStartIndex: number;
@@ -71,7 +74,7 @@ export interface SessionsSlice {
   setSession: (session: SessionData | null) => void;
   setSessions: (sessions: SessionData[]) => void;
   /** Re-lists page one; arguments left out keep the current archived view and scope. */
-  fetchSessions: (includeArchived?: boolean, scope?: SessionsScope) => Promise<void>;
+  fetchSessions: (includeArchived?: boolean, scope?: SessionsScope, view?: SessionsView) => Promise<void>;
   /** Re-reads the first page and merges it into the list, so sessions other than the open one show their live status. */
   refreshSessionStatuses: () => Promise<void>;
   loadMoreSessions: () => Promise<void>;

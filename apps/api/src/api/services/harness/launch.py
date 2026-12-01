@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from api.services.harness.catalogue import resolve_models
 from api.services.harness.credentials import HarnessCredentials
+from api.services.harness.runners import online_runner, record_runner_quota
 from api.services.model_credentials import shared_credential_store
 from api.services.settings import effective_settings
 from api.services.skill_files import files_of
@@ -263,10 +264,24 @@ def note_thread_seen(record: Any, marker: dict[str, Any]) -> None:
         metadata[THREADS_KEY] = threads
 
 
-def quota_callback(ctx: TurnContext) -> Callable[[str, Any], Awaitable[None]]:
-    async def record(credential_id: str, quota: Any) -> None:
-        await HarnessCredentials(
-            ctx.req.db_mgr, shared_credential_store(ctx.req.db_mgr)
-        ).record_quota(ctx.session.tenant_org_id, credential_id, quota)
+def quota_callback(ctx: TurnContext) -> Callable[[str | None, Any], Awaitable[None]]:
+    """Keep the plan usage a CLI reported: on the subscription that paid, or, when the CLI
+    signed in by itself, on the member's runner that ran it."""
+
+    async def record(credential_id: str | None, quota: Any) -> None:
+        org_id = ctx.session.tenant_org_id
+        if credential_id:
+            await HarnessCredentials(
+                ctx.req.db_mgr, shared_credential_store(ctx.req.db_mgr)
+            ).record_quota(org_id, credential_id, quota)
+            return
+        spec = ctx.binding.policy.harness
+        if spec is None or spec.host != "runner":
+            return
+        attribution = ctx.binding.policy.attribution
+        requester = attribution.requester_user_id or ctx.session.tenant_user_id
+        runner = await online_runner(ctx.req.db_mgr, org_id, requester)
+        if runner is not None:
+            await record_runner_quota(ctx.req.db_mgr, org_id, runner.id, spec.kind, quota)
 
     return record

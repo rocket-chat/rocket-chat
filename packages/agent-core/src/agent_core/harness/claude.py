@@ -48,6 +48,9 @@ class ClaudeCodeAdapter(CliAdapter):
         self._usage_seen: set[str] = set()
         self._streamed_messages: set[str] = set()
         self._streaming_message: str | None = None
+        # A streamed message's usage, completed by its message_delta (the only event with its
+        # final output tokens: its assistant events go out per block, mid-generation).
+        self._streamed_usage: dict[str, tuple[str, dict[str, Any]]] = {}
         self._last_context_tokens = 0
         self._context_window = 0
 
@@ -234,7 +237,17 @@ class ClaudeCodeAdapter(CliAdapter):
             return  # a subagent's text is its own, never the turn's answer
         inner = event.get("event") or {}
         if inner.get("type") == "message_start":
-            self._streaming_message = str((inner.get("message") or {}).get("id") or "")
+            message = inner.get("message") or {}
+            self._streaming_message = str(message.get("id") or "")
+            if self._streaming_message:
+                usage = dict(message.get("usage") or {})
+                self._streamed_usage[self._streaming_message] = (
+                    str(message.get("model") or ""),
+                    usage,
+                )
+            return
+        if inner.get("type") in ("message_delta", "message_stop"):
+            await self._streamed_message_usage(inner)
             return
         if inner.get("type") != "content_block_delta":
             return
@@ -253,7 +266,10 @@ class ClaudeCodeAdapter(CliAdapter):
         model = str(message.get("model") or "")
         if model and not model.startswith("<"):
             await self.sink.model_seen(model)
-        if message_id and message_id not in self._usage_seen and message.get("usage"):
+        if message_id in self._streamed_usage:
+            streamed_model, usage = self._streamed_usage[message_id]
+            self._streamed_usage[message_id] = (streamed_model or model, usage)
+        elif message_id and message_id not in self._usage_seen and message.get("usage"):
             self._usage_seen.add(message_id)
             await self._record_usage(model, message["usage"])
         for block in message.get("content") or []:
@@ -271,6 +287,18 @@ class ClaudeCodeAdapter(CliAdapter):
                 await self.sink.emit(
                     "thought", {"delta": str(block["text"]), "is_reasoning": False}
                 )
+
+    async def _streamed_message_usage(self, inner: dict[str, Any]) -> None:
+        message_id = self._streaming_message or ""
+        if message_id not in self._streamed_usage:
+            return
+        if inner.get("type") == "message_delta":
+            self._streamed_usage[message_id][1].update(inner.get("usage") or {})
+            return
+        model, usage = self._streamed_usage.pop(message_id)
+        if message_id not in self._usage_seen:
+            self._usage_seen.add(message_id)
+            await self._record_usage(model, usage)
 
     async def _record_usage(self, model: str, usage: dict[str, Any]) -> None:
         step = StepUsage(

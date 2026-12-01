@@ -87,6 +87,43 @@ test.describe("External harnesses", () => {
     await expect(panel).not.toContainText(token);
   });
 
+  test("plan usage says when the CLI last reported it, in settings and in the session header", async ({ page, request }) => {
+    await harnessSettings(request, { allow_subscriptions: true });
+    const asOf = Math.floor(Date.now() / 1000) - 12 * 60;
+    const quota = { as_of: asOf, windows: { five_hour: { utilization: 24, status: "allowed" }, seven_day: { utilization: 54, status: "allowed" } } };
+    await page.route("**/v1/harness/subscriptions", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: [{ id: "c1", provider: "anthropic", label: "Claude subscription", fingerprint: "sk-ant-…6789", created_at: asOf, terms_accepted: true, quota }] })
+        : route.fallback(),
+    );
+    await page.route("**/v1/harness/quota", (route) =>
+      route.fulfill({ json: [{ kind: "claude_code", title: "Claude Code", source: "subscription", name: "Claude subscription", quota }] }),
+    );
+
+    await page.goto("/settings/user/harness");
+    await expect(page.getByTestId("subscription-quota")).toContainText("5 hours: 24%");
+    await expect(page.getByTestId("subscription-quota-seen")).toContainText("12 min ago");
+
+    const agentName = `Plan usage ${Date.now()}`;
+    const created = await request.post(`${API}/v1/agents`, {
+      data: { id: `plan-usage-${Date.now()}`, name: agentName, role_title: "Engineer", system_prompt: "x", sandbox_enabled: true, harness: { kind: "claude_code", auth: "api_key", host: "sandbox", model: "", fallback: "refuse" } },
+    });
+    expect(created.ok()).toBeTruthy();
+    try {
+      await page.goto("/");
+      await page.getByTestId("agent-model-picker").click();
+      await page.getByRole("button", { name: new RegExp(agentName) }).first().click();
+      const chip = page.getByTestId("harness-chip");
+      await expect(chip).toContainText("5 hours 24%");
+      await expect(page.getByTestId("harness-chip-seen")).toHaveText("· 12 min ago");
+      await expect(chip).toHaveAttribute("title", /Your plan, as of .* · 12 min ago/);
+    } finally {
+      for (const agent of await (await request.get(`${API}/v1/agents`)).json()) {
+        if (agent.name === agentName) await request.delete(`${API}/v1/agents/${agent.id}`);
+      }
+    }
+  });
+
   test("a runner's token and commands are shown once", async ({ page }) => {
     await page.goto("/settings/user/harness");
     const panel = page.getByTestId("runners-panel");

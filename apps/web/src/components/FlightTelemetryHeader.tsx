@@ -1,6 +1,7 @@
 "use client";
 
-import { HARNESS_TITLES, WINDOW_LABELS, windowSummary, type HarnessQuota } from "../lib/harness";
+import { HARNESS_TITLES, seenAgo, WINDOW_LABELS, windowSummary, type HarnessQuota } from "../lib/harness";
+import { useSessionPlan } from "./PlanUsage";
 import type { HarnessKind } from "../types/mission";
 import { SessionUsageChip } from "./SessionUsageChip";
 import { SpendLimitChip } from "./SpendLimitChip";
@@ -87,7 +88,8 @@ export const FlightTelemetryHeader: React.FC = () => {
   const [isShareOpen, setIsShareOpen] = useState(false);
 
   const turnBinding = useMissionStore((state) => state.turnBinding);
-  const harness = useMissionStore((state) => state.harnessStatus);
+  // Between turns the chip shows the plan usage last stored, and says how old it is.
+  const { kind: harnessKind, quota: chipQuota } = useSessionPlan();
   // While a turn runs, the header names what is running it, not what the composer would pick next.
   const running = isExecuting && turnBinding !== null;
   const activeModelDisplayName = running
@@ -140,7 +142,7 @@ export const FlightTelemetryHeader: React.FC = () => {
             {activeModelDisplayName}
           </span>
         </div>
-        {harness && <HarnessChip kind={harness.kind} quota={harness.quota} />}
+        {harnessKind && <HarnessChip kind={harnessKind} quota={chipQuota} />}
       </div>
 
       {/* Right: run state, then view controls, then account */}
@@ -225,7 +227,10 @@ const HarnessChip: React.FC<{ kind: string; quota: HarnessQuota | null }> = ({ k
   const windows = Object.entries(quota?.windows ?? {}).filter(([, w]) => w.utilization !== undefined);
   const title = HARNESS_TITLES[kind as HarnessKind] ?? kind;
   const summary = windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name} ${Math.round(w.utilization ?? 0)}%`).join(" · ");
-  const detail = windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name}: ${windowSummary(w)}`).join("\n");
+  const seen = seenAgo(quota?.as_of);
+  const detail = windows.length
+    ? [`Your plan, ${seen}:`, ...windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name}: ${windowSummary(w)}`)].join("\n")
+    : "";
   return (
     <span
       data-testid="harness-chip"
@@ -235,6 +240,7 @@ const HarnessChip: React.FC<{ kind: string; quota: HarnessQuota | null }> = ({ k
       <Terminal className="h-3 w-3" aria-hidden="true" />
       {title}
       {summary && <span className="text-neutral-500">· {summary}</span>}
+      {summary && seen && <span data-testid="harness-chip-seen" className="text-neutral-500">· {seen.split(" · ")[1]}</span>}
     </span>
   );
 };

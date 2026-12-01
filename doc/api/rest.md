@@ -869,6 +869,13 @@ The external harnesses, their models, and what this organization allows.
 
 **Responses:** `200`
 
+### `GET /v1/harness/quota`
+
+The signed-in member's plan usage as their CLIs last reported it, newest first: from
+their connected subscriptions and their runners. Nothing is known before a first turn.
+
+**Responses:** `200`
+
 ### `GET /v1/harness/runners`
 
 The signed-in member's runners.
@@ -2445,6 +2452,7 @@ own sessions like everyone else unless they ask for the whole organization.
 | Name | In | Required | Type |
 | :--- | :--- | :--- | :--- |
 | scope | query | no | `mine` / `organization` |
+| view | query | no | `all` / `personal` / `team` / `shared` |
 | limit | query | no | integer |
 | cursor | query | no | string |
 | archived | query | no | boolean |

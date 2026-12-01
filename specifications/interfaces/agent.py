@@ -661,8 +661,9 @@ class TurnCallbacks:
     # Called with (harness kind, the CLI's thread id) once the CLI named its thread, so the next
     # turn resumes it.
     harness_thread: Callable[[str, str], Awaitable[None]] | None = None
-    # Called with (credential id, quota) when the CLI reported what the subscription has left.
-    harness_quota: Callable[[str, HarnessQuota], Awaitable[None]] | None = None
+    # Called with (the platform credential's id, quota) when the CLI reported what the plan has
+    # left; the id is None when the CLI signed in by itself (a member's runner).
+    harness_quota: Callable[[str | None, HarnessQuota], Awaitable[None]] | None = None
 
 
 @dataclass(frozen=True)

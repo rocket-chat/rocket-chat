@@ -117,6 +117,23 @@ class RunnerView(BaseModel):
     capabilities: dict[str, Any]
     last_seen_at: int
     created_at: int
+    quota: dict[str, Any] = Field(
+        default_factory=dict,
+        description="The latest plan usage its CLI reported, per harness kind (with as_of)",
+    )
+
+
+class PlanUsageView(BaseModel):
+    kind: str = Field(description="claude_code or codex")
+    title: str
+    source: Literal["subscription", "runner"] = Field(
+        description="Where it was kept: the connected subscription, or the runner that ran it"
+    )
+    name: str = Field(description="The subscription's label or the runner's name")
+    quota: dict[str, Any] = Field(
+        description="windows (utilization %, resets_at, status), plan, and as_of: when the "
+        "CLI last reported it"
+    )
 
 
 class CreateRunnerRequest(BaseModel):
@@ -140,6 +157,7 @@ def _runner_view(runner: RunnerInfo) -> RunnerView:
         capabilities=runner.capabilities,
         last_seen_at=runner.last_seen_at,
         created_at=runner.created_at,
+        quota=runner.quota,
     )
 
 
@@ -192,6 +210,41 @@ async def harness_overview(request: Request) -> HarnessOverview:
         terms_version=TERMS_VERSION,
         terms_text=TERMS_TEXT,
     )
+
+
+@router.get("/harness/quota", response_model=list[PlanUsageView])
+async def plan_usage(request: Request) -> list[PlanUsageView]:
+    """The signed-in member's plan usage as their CLIs last reported it, newest first: from
+    their connected subscriptions and their runners. Nothing is known before a first turn."""
+    org_id, user_id, _ = _get_request_identity(request)
+    found: list[PlanUsageView] = []
+    items = await credential_store(request).list(org_id, owner_user_id=user_id, owner_kind="member")
+    kind_of = {provider: kind for kind, provider in HARNESS_PROVIDERS.items()}
+    for item in items:
+        kind = kind_of.get(item.provider, "")
+        if item.kind == SUBSCRIPTION_KIND and item.quota and kind:
+            found.append(
+                PlanUsageView(
+                    kind=kind,
+                    title=HARNESS_TITLES[kind],
+                    source="subscription",
+                    name=item.label,
+                    quota=dict(item.quota),
+                )
+            )
+    for runner in await member_runners(_db(request), org_id, user_id):
+        for kind, quota in runner.quota.items():
+            if kind in HARNESS_TITLES and isinstance(quota, dict):
+                found.append(
+                    PlanUsageView(
+                        kind=kind,
+                        title=HARNESS_TITLES[kind],
+                        source="runner",
+                        name=runner.name,
+                        quota=quota,
+                    )
+                )
+    return sorted(found, key=lambda u: int(u.quota.get("as_of") or 0), reverse=True)
 
 
 @router.get("/harness/subscriptions", response_model=list[SubscriptionView])

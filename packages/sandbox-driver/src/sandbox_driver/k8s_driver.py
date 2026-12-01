@@ -33,6 +33,7 @@ from sandbox_driver.exceptions import (
     SandboxStartError,
     SandboxTimeoutError,
 )
+from sandbox_driver.image_policy import pull_policy_for
 from sandbox_driver.patcher import apply_unified_diff
 from sandbox_driver.process import K8sProcess, shell_command
 from sandbox_driver.profiles import PROFILES_ENV, PlacementProfile, configured_profiles
@@ -340,7 +341,9 @@ class K8sSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnapshot
             if self._ws_core_v1 is None:
                 api_client = getattr(self._core_v1, "api_client", None)
                 conf = api_client.configuration if api_client is not None else None
-                ws_api_client = WsApiClient(configuration=conf)
+                # Pings keep an idle exec stream open: a load balancer or the control plane drops
+                # a silent one after minutes, and a warm harness CLI waits between turns on it.
+                ws_api_client = WsApiClient(configuration=conf, heartbeat=EXEC_HEARTBEAT_SECONDS)
                 self._ws_core_v1 = client.CoreV1Api(api_client=ws_api_client)
 
         return self._core_v1, self._ws_core_v1
@@ -1582,6 +1585,7 @@ def parse_storage_bytes(quantity: str) -> int | None:
 
 # External-harness tools: copied from their image into an emptyDir by an init container (it works
 # on every cluster; the node caches the image), mounted read-only at /opt/rocket-harness.
+EXEC_HEARTBEAT_SECONDS = 30.0
 HARNESS_TOOLS_MOUNT = "/opt/rocket-harness"
 HARNESS_TOOLS_ANNOTATION = "rocket.chat/harness-tools"
 _HARNESS_TOOLS_VOLUME = "harness-tools"
@@ -1610,6 +1614,7 @@ def _harness_tools_init(spec: WorkspaceSpec) -> list[client.V1Container] | None:
         client.V1Container(
             name="harness-tools",
             image=spec.harness_tools,
+            image_pull_policy=pull_policy_for(spec.harness_tools),
             command=["sh", "-c", f"cp -a {HARNESS_TOOLS_MOUNT}/. /target/"],
             volume_mounts=[client.V1VolumeMount(name=_HARNESS_TOOLS_VOLUME, mount_path="/target")],
             security_context=client.V1SecurityContext(

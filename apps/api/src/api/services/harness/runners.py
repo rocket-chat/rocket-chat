@@ -9,7 +9,8 @@ import hmac
 import secrets
 import time
 import uuid
-from dataclasses import dataclass, replace
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy import select
@@ -33,6 +34,8 @@ class RunnerInfo:
     connected_replica: str
     last_seen_at: int
     created_at: int
+    # The latest plan usage its CLI reported, per harness kind.
+    quota: dict[str, Any] = field(default_factory=dict)
 
     @property
     def online(self) -> bool:
@@ -51,6 +54,7 @@ def _info(row: HarnessRunnerModel) -> RunnerInfo:
         connected_replica=row.connected_replica or "",
         last_seen_at=int(row.last_seen_at or 0),
         created_at=int(row.created_at or 0),
+        quota=dict(getattr(row, "quota", None) or {}),
     )
 
 
@@ -247,3 +251,35 @@ async def record_presence(
         row = await _row(db_mgr, session, org_id, runner_id)
         if row is not None:
             apply(row)
+
+
+async def record_runner_quota(
+    db_mgr: Any, org_id: str, runner_id: str, kind: str, quota: Mapping[str, Any]
+) -> None:
+    """Merge what the CLI on the runner reported into its stored plan usage for ``kind``."""
+
+    def apply(row: HarnessRunnerModel) -> None:
+        stored = dict(row.quota or {})
+        stored[kind] = merge_quota(stored.get(kind), quota)
+        row.quota = stored
+
+    if not _has_db(db_mgr):
+        row = await _row(db_mgr, None, org_id, runner_id)
+        if row is not None:
+            apply(row)
+        return
+    async with db_mgr.session(tenant_org_id=org_id) as session:
+        row = await _row(db_mgr, session, org_id, runner_id)
+        if row is not None:
+            apply(row)
+
+
+def merge_quota(stored: Mapping[str, Any] | None, report: Mapping[str, Any]) -> dict[str, Any]:
+    """A report's windows over the stored ones (a CLI reports one window at a time)."""
+    merged: dict[str, Any] = dict(stored or {})
+    windows = dict(merged.get("windows") or {})
+    windows.update(dict(report.get("windows") or {}))
+    merged.update({k: v for k, v in report.items() if k != "windows"})
+    merged["windows"] = windows
+    merged.setdefault("as_of", int(time.time()))
+    return merged

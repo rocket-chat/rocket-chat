@@ -77,9 +77,17 @@ class SupervisorChannel:
         self.stderr_tail = (self.stderr_tail + text)[-MAX_STDERR_CHARS:]
 
     async def send(self, frame: SupervisorFrame) -> None:
+        """Write one frame; ``ConnectionError`` when the process or its connection is gone."""
+        if self.closed:
+            raise ConnectionError("The supervisor's connection is closed.")
         line = json.dumps(frame, separators=(",", ":")).encode() + b"\n"
         async with self._write_lock:
-            await self._process.write(line)
+            try:
+                await self._process.write(line)
+            except ConnectionError:
+                raise
+            except Exception as err:  # each transport words a dead connection its own way
+                raise ConnectionError(str(err)) from err
 
     async def next_frame(self) -> SupervisorFrame:
         return await self.frames.get()

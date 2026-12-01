@@ -7,7 +7,17 @@ description: Agents that run their turns through the official Claude Code or Cod
 
 An agent's **runtime** decides what runs each of its turns. Most agents use Rocket's own loop. An agent whose runtime is **Claude Code** or **Codex** runs the vendor's official program instead, with the agent's prompt, skills, memories and MCP servers, and everything around the turn stays the same: the conversation streams in the cockpit and in Slack, steps and diffs appear as usual, approvals and questions come to you, and you can send a message while it works.
 
-You see it in the session's header: a chip names the runtime and, for a subscription, how much of your plan's current windows is used.
+You see it in the session's header: a chip names the runtime and how much of your plan's current windows is used.
+
+### Your plan's usage
+
+Claude Code and Codex report what your plan has left while they work, so Rocket shows it as of your latest turn, never live:
+
+* the **session header** chip: live while a turn runs, otherwise the last report with its age (`· 12 min ago`); hover it for each window and when it resets;
+* the session's **usage** panel, under **Plan usage**;
+* **Settings → Subscriptions & runners**: on your Claude subscription, and on each runner for the turns it ran with your own sign-in (Codex included).
+
+Each one says when it was last reported. Anything you used elsewhere since (the Claude app, another computer) is not counted until your next turn here. Before your first turn on a plan, nothing is known yet. Only you see your plan's usage.
 
 When you choose Claude Code or Codex in an agent's **Runtime**, the editor lists what you still have to set up for it to run for you: a runner to add or start, a subscription to connect, or a deployment rule that sends subscriptions to runners. Its links open the setup page in a new tab, and the list updates when you come back. Everyone who talks to the agent needs the same setup on their own account.
 
@@ -32,7 +42,7 @@ You are asked again whenever the notice changes.
 1. On your computer, run `claude setup-token` and sign in with your Claude account. It prints a long-lived token.
 2. In Rocket Chat, open **Settings → Subscriptions & runners**, paste the token, tick the notice and **Connect**.
 
-Only a fingerprint of the token is ever shown again. Disconnect it there at any time; connecting a new token replaces the old one. The card shows what your plan has left (the 5-hour and 7-day windows) as of your latest turn.
+Only a fingerprint of the token is ever shown again. Disconnect it there at any time; connecting a new token replaces the old one. The card shows what your plan has left (the 5-hour and 7-day windows) and when that was last reported.
 
 A subscription runs in a sandbox only where your deployment allows it, and only in a session nobody else uses: a session you share, a session with collaborators and a shared Slack thread refuse it (a private request or a direct message is fine). Use an agent that pays with an API key there, or a runner.
 

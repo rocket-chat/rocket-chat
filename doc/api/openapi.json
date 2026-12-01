@@ -6371,6 +6371,48 @@
         "title": "PlanTaskInput",
         "type": "object"
       },
+      "PlanUsageView": {
+        "properties": {
+          "kind": {
+            "description": "claude_code or codex",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "The subscription's label or the runner's name",
+            "title": "Name",
+            "type": "string"
+          },
+          "quota": {
+            "additionalProperties": true,
+            "description": "windows (utilization %, resets_at, status), plan, and as_of: when the CLI last reported it",
+            "title": "Quota",
+            "type": "object"
+          },
+          "source": {
+            "description": "Where it was kept: the connected subscription, or the runner that ran it",
+            "enum": [
+              "subscription",
+              "runner"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "source",
+          "name",
+          "quota"
+        ],
+        "title": "PlanUsageView",
+        "type": "object"
+      },
       "PlatformKeyView": {
         "properties": {
           "env_var": {
@@ -7555,6 +7597,12 @@
           "online": {
             "title": "Online",
             "type": "boolean"
+          },
+          "quota": {
+            "additionalProperties": true,
+            "description": "The latest plan usage its CLI reported, per harness kind (with as_of)",
+            "title": "Quota",
+            "type": "object"
           },
           "version": {
             "title": "Version",
@@ -15974,6 +16022,32 @@
         ]
       }
     },
+    "/v1/harness/quota": {
+      "get": {
+        "description": "The signed-in member's plan usage as their CLIs last reported it, newest first: from\ntheir connected subscriptions and their runners. Nothing is known before a first turn.",
+        "operationId": "plan_usage_v1_harness_quota_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanUsageView"
+                  },
+                  "title": "Response Plan Usage V1 Harness Quota Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Plan Usage",
+        "tags": [
+          "External harnesses"
+        ]
+      }
+    },
     "/v1/harness/runners": {
       "get": {
         "description": "The signed-in member's runners.",
@@ -18299,6 +18373,24 @@
                 "organization"
               ],
               "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Within `mine`: `personal` the caller's own sessions (not their team or organization missions' runs), `team` the other sessions of the caller's teams, `shared` everything else shared with them or the organization, `all` every one.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "Within `mine`: `personal` the caller's own sessions (not their team or organization missions' runs), `team` the other sessions of the caller's teams, `shared` everything else shared with them or the organization, `all` every one.",
+              "enum": [
+                "all",
+                "personal",
+                "team",
+                "shared"
+              ],
+              "title": "View",
               "type": "string"
             }
           },

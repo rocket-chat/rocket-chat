@@ -184,7 +184,9 @@ class HarnessEngine:
         process = self._processes.get(session_id)
         if process is None:
             return None
-        if process.alive and process.digest == launch.digest and process.host.name == host_name:
+        # A channel that ended while idle (its connection dropped) has no CLI behind it.
+        usable = process.alive and not process.channel.closed
+        if usable and process.digest == launch.digest and process.host.name == host_name:
             if process.idle is not None:
                 process.idle.cancel()
                 process.idle = None
@@ -336,9 +338,9 @@ class _Run:
         launch = self.launch
         store = self.ctx.callbacks.harness_quota
         credential = launch.credential if launch is not None else None
-        if store is not None and credential is not None and credential.credential_id:
+        if store is not None:
             with contextlib.suppress(Exception):
-                await store(credential.credential_id, quota)
+                await store(credential.credential_id if credential else None, quota)
         await self.emit("harness_quota", dict(quota))
 
     async def thread(self, thread_id: str) -> None:
@@ -480,14 +482,8 @@ class _Run:
             # The repositories live in the sandbox the registry's tools reach (a runner's are on
             # the member's machine, out of their reach).
             await self.engine.registry.checkpoint_turn()
-        process = self.engine.warm_process(self.session_id, launch, host.name)
-        if process is None:
-            process = await self._start(launch, host)
-        else:
-            process.adapter.rebind(launch, self)
-        self.process = process
         message = compose_message(prompt, launch, synthetic=synthetic, host=host.name)
-        await process.adapter.start_turn(message)
+        process = await self._begin(launch, host, message)
         # Only now: a message steered in before the person's own would reach the CLI first.
         self._live = True
         await self.status("Thinking…")
@@ -509,6 +505,27 @@ class _Run:
         return SandboxHost(
             driver, self.ctx.callbacks.ensure_sandbox, self.engine.idle_seconds + 120
         )
+
+    async def _begin(
+        self, launch: HarnessLaunch, host: HarnessHostProtocol, message: str
+    ) -> _Process:
+        """Send the turn's message to the warm CLI, or to a new one (it resumes the thread)."""
+        process = self.engine.warm_process(self.session_id, launch, host.name)
+        if process is not None:
+            process.adapter.rebind(launch, self)
+            self.process = process
+            try:
+                await process.adapter.start_turn(message)
+                return process
+            except (ConnectionError, OSError) as err:
+                # The connection died between the liveness check and this write.
+                logger.info("The warm %s was gone (%s); starting a new one", self._title, err)
+                self.engine._processes.pop(self.session_id, None)
+                await _close(process)
+        process = await self._start(launch, host)
+        self.process = process
+        await process.adapter.start_turn(message)
+        return process
 
     async def _start(self, launch: HarnessLaunch, host: HarnessHostProtocol) -> _Process:
         adapter_type = ADAPTERS.get(self.spec.kind)

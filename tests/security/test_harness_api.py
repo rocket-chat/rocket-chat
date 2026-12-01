@@ -142,3 +142,44 @@ def test_harness_secrets_are_redacted_from_output(secret: str) -> None:
         f"token={secret} done"
     )
     assert secret not in redacted and count >= 1
+
+
+def test_plan_usage_lists_the_members_own_reports_with_when_they_were_seen(
+    client: TestClient,
+) -> None:
+    from api.services.harness.credentials import HarnessCredentials
+    from api.services.harness.runners import record_runner_quota
+
+    connected = _connect(client)
+    runner = client.post("/v1/harness/runners", json={"name": "Laptop"}, headers=ALICE).json()
+    assert client.get("/v1/harness/quota", headers=ALICE).json() == []
+
+    asyncio.run(
+        HarnessCredentials(None, app.state.model_credentials).record_quota(
+            ORG,
+            str(connected["id"]),
+            {"windows": {"five_hour": {"utilization": 24.0}}, "as_of": 1000},
+        )
+    )
+    asyncio.run(
+        record_runner_quota(
+            None,
+            ORG,
+            runner["runner"]["id"],
+            "codex",
+            {"windows": {"primary": {"utilization": 10.0}}, "as_of": 2000},
+        )
+    )
+
+    usage = client.get("/v1/harness/quota", headers=ALICE).json()
+    assert [(u["kind"], u["source"], u["quota"]["as_of"]) for u in usage] == [
+        ("codex", "runner", 2000),
+        ("claude_code", "subscription", 1000),
+    ]
+    assert (
+        usage[0]["name"] == "Laptop"
+        and usage[0]["quota"]["windows"]["primary"]["utilization"] == 10
+    )
+    listed = client.get("/v1/harness/runners", headers=ALICE).json()
+    assert listed[0]["quota"]["codex"]["as_of"] == 2000
+    assert client.get("/v1/harness/quota", headers=BOB).json() == []
