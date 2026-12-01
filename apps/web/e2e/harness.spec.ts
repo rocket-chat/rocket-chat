@@ -141,6 +141,35 @@ test.describe("External harnesses", () => {
     }
   });
 
+  test("harness agents and their sessions carry the harness's mark, explained on hover", async ({ page, request }) => {
+    const agentName = `Marked ${Date.now()}`;
+    const created = await request.post(`${API}/v1/agents`, {
+      data: { id: `marked-${Date.now()}`, name: agentName, role_title: "Engineer", system_prompt: "x", sandbox_enabled: true, harness: { kind: "claude_code", auth: "api_key", host: "sandbox", model: "sonnet", fallback: "refuse" } },
+    });
+    expect(created.ok()).toBeTruthy();
+    const agentId = (await created.json()).id as string;
+    const sessionId = (await (await request.post(`${API}/v1/sessions`, { data: { title: "Marked session" } })).json()).session_id as string;
+    await request.patch(`${API}/v1/sessions/${sessionId}`, { data: { metadata: { agent_id: agentId, inference_mode: "agent" } } });
+    const explained = /Claude Code runs this session: the official Claude Code program answers with its own tools, in the session's sandbox, paid with an API key/;
+    try {
+      await page.goto(`/chat/${sessionId}`);
+      const row = page.locator(`[data-testid="session-row"][data-session-id="${sessionId}"]`);
+      await expect(row.getByTestId("session-harness")).toHaveAttribute("data-harness", "claude_code");
+      await expect(row.getByTestId("session-harness")).toHaveAttribute("title", explained);
+      await expect(page.getByTestId("harness-banner")).toContainText(explained);
+      await expect(page.getByTestId("harness-chip")).toHaveAttribute("data-harness", "claude_code");
+
+      await page.getByTestId("agent-model-picker").click();
+      const option = page.getByRole("button", { name: new RegExp(agentName) }).first();
+      await expect(option.getByTestId("agent-harness")).toHaveText("Claude Code · sonnet");
+
+      await page.goto("/settings/agents");
+      await expect(page.getByTestId(`agent-item-${agentId}`).getByTestId("agent-harness")).toHaveAttribute("title", explained);
+    } finally {
+      await request.delete(`${API}/v1/agents/${agentId}`);
+    }
+  });
+
   test("a runner's token and commands are shown once", async ({ page }) => {
     await page.goto("/settings/user/harness");
     const panel = page.getByTestId("runners-panel");

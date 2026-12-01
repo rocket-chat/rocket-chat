@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `helm`: `harness.toolsImage`, `harness.subscriptionsInSandboxes`, `harness.disabledKinds`, `harness.idleSeconds`; releases publish the harness tools image and attach the runner wheel.
 
 ### Changed
+- `web`: sessions and agents that run through Claude Code or Codex carry its mark, explained on hover: in the sidebar, a banner above the conversation (with a link to your plan and runners), the header, the composer's agent picker (which names the harness and its model instead of "default") and the agent list.
 - `web`: the session header stays on one line: one agent pill names the harness (the plan's windows and when they were reported in its tooltip, a warning once a window passes 80%), the status is one word with the sentence on hover, and the spend limit, context share, labels and account name show only where there is room (a limit running low always shows). In the sidebar, **Everyone** has its own icon.
 - `web`: a member's plan usage (Claude Code, Codex) shows in the session header between turns, in the usage panel and on runners too, each with when the CLI last reported it; `GET /v1/harness/quota` lists it, and runners keep the usage their CLI reported (`harness_runners.quota`, migration `075`).
 - `web`: the sidebar opens on **Mine**, your own conversations; your teams' conversations (team missions' runs) and the others shared with you move behind the **Team** and **Shared** icons. `GET /v1/sessions` takes `view` (`personal`, `team`, `shared`, default `all`).

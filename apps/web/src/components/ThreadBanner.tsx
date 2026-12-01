@@ -6,6 +6,9 @@ import { ExternalLink, Workflow } from "lucide-react";
 import { threadBindingOf } from "../lib/channels";
 import { useMissionStore } from "../lib/store";
 import { ChannelIcon } from "./ChannelIcon";
+import { HarnessIcon } from "./HarnessIcon";
+import { harnessExplanation, sessionHarnesses } from "../lib/harness";
+import { useShallow } from "zustand/react/shallow";
 
 /** A strip above the conversation of a session bound to a thread elsewhere (Slack, Teams,
  * Mattermost, a GitHub issue): where the conversation also lives, and a link to it. */
@@ -66,6 +69,36 @@ export const MissionBanner: React.FC = () => {
       </span>
       <Link href="/missions" className="shrink-0 font-medium text-brand hover:underline">
         Open Missions
+      </Link>
+    </div>
+  );
+};
+
+/** A strip above the conversation of a session an external harness runs: which program, where,
+ * who pays, and where the person's plan and runners are set up. */
+export const HarnessBanner: React.FC = () => {
+  const { session, agentHarness } = useMissionStore(
+    useShallow((state) => ({
+      session: state.session,
+      agentHarness: state.inferenceMode === "agent" ? state.activeAgent?.harness ?? null : null,
+    })),
+  );
+  const kind = sessionHarnesses(session?.metadata, agentHarness)[0];
+  if (!kind) return null;
+  const current = agentHarness?.kind === kind ? agentHarness : null;
+  return (
+    <div
+      role="note"
+      data-testid="harness-banner"
+      data-harness={kind}
+      className="flex items-center justify-between gap-3 border-b border-surface-border bg-surface-card px-4 py-1.5 text-xs text-neutral-600 dark:text-neutral-300 sm:px-6"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <HarnessIcon kind={kind} />
+        <span className="truncate">{harnessExplanation(kind, current?.host, current?.auth)}</span>
+      </span>
+      <Link href="/settings/user/harness" className="shrink-0 font-medium text-brand hover:underline">
+        Plan &amp; runners
       </Link>
     </div>
   );

@@ -161,3 +161,34 @@ export const WINDOW_LABELS: Record<string, string> = {
   primary: "Short window",
   secondary: "Weekly",
 };
+
+const HOST_PHRASES: Record<string, string> = {
+  sandbox: "in the session's sandbox",
+  runner: "on the requester's own runner",
+  runner_then_sandbox: "on the requester's runner, or the sandbox when it is offline",
+};
+const AUTH_PHRASES: Record<string, string> = {
+  subscription: "paid by the requester's own plan",
+  api_key: "paid with an API key",
+  subscription_then_api_key: "paid by the requester's own plan, then their API key at its limit",
+};
+
+/** One sentence on what runs a harness session, where and who pays: the marks' hover text. */
+export function harnessExplanation(kind: string, host?: string, auth?: string): string {
+  const title = HARNESS_TITLES[kind as HarnessKind] ?? kind;
+  const where = host ? HOST_PHRASES[host] : "";
+  const pays = auth ? AUTH_PHRASES[auth] : "";
+  const details = [where, pays].filter(Boolean).join(", ");
+  return `${title} runs this session: the official ${title} program answers with its own tools${details ? `, ${details}` : ""}.`;
+}
+
+/**
+ * The harnesses a session ran through (its metadata keeps a thread per harness and host), or
+ * the one its agent runs now: newest knowledge first, each kind once.
+ */
+export function sessionHarnesses(metadata: unknown, agentHarness?: { kind: string } | null): string[] {
+  const threads = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>).harness_threads : null;
+  const used = threads && typeof threads === "object" ? Object.keys(threads).map((key) => key.split(":")[0]) : [];
+  const kinds = [...(agentHarness?.kind ? [agentHarness.kind] : []), ...used];
+  return kinds.filter((kind, index) => kind in HARNESS_TITLES && kinds.indexOf(kind) === index);
+}

@@ -2,6 +2,8 @@
 
 import { renameSession, threadBindingOf } from "../../lib/channels";
 import { ChannelIcon } from "../ChannelIcon";
+import { HarnessIcon } from "../HarnessIcon";
+import { harnessExplanation, sessionHarnesses } from "../../lib/harness";
 import { useShallow } from "zustand/react/shallow";
 import React, { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
@@ -566,6 +568,9 @@ interface SessionRowProps {
 const SessionRow: React.FC<SessionRowProps> = ({ session: s, selected, showOwner, onOpen, onFlag, onDelete, onMenu, renaming, onRenamed }) => {
   const fallbackTitle = s.session_id.startsWith("session_") ? `Chat ${s.session_id.slice(8, 16)}` : `Chat ${s.session_id.slice(0, 8)}`;
   const binding = threadBindingOf(s);
+  const agentId = typeof s.metadata?.agent_id === "string" ? s.metadata.agent_id : "";
+  const agentHarness = useMissionStore((state) => state.availableAgents.find((a) => a.id === agentId)?.harness ?? null);
+  const harnesses = sessionHarnesses(s.metadata, agentHarness);
   const forkedFrom = s.forked_from ?? (s.metadata?.forked_from as { session_id?: string } | undefined);
   const repo = (s.git_repo ?? "").split("/").pop();
   const detail = [repo, ago(s)].filter(Boolean).join(" · ");
@@ -626,6 +631,17 @@ const SessionRow: React.FC<SessionRowProps> = ({ session: s, selected, showOwner
                 )}
               </span>
             )}
+            {harnesses.map((kind) => (
+              <span
+                key={kind}
+                data-testid="session-harness"
+                data-harness={kind}
+                title={harnessExplanation(kind, agentHarness?.kind === kind ? agentHarness.host : undefined, agentHarness?.kind === kind ? agentHarness.auth : undefined)}
+                className="mr-1.5 flex shrink-0 items-center text-neutral-600 dark:text-neutral-300"
+              >
+                <HarnessIcon kind={kind} />
+              </span>
+            ))}
             {renaming ? (
               <input
                 autoFocus

@@ -2,6 +2,7 @@
 
 import { HARNESS_TITLES, seenAgo, WINDOW_LABELS, windowSummary, type HarnessQuota } from "../lib/harness";
 import { useSessionPlan } from "./PlanUsage";
+import { HarnessIcon } from "./HarnessIcon";
 import type { HarnessKind } from "../types/mission";
 import { SessionUsageChip } from "./SessionUsageChip";
 import { SpendLimitChip } from "./SpendLimitChip";
@@ -20,7 +21,6 @@ import {
   PanelRightOpen,
   PanelLeftOpen,
   Share2,
-  Terminal,
 } from "lucide-react";
 import { threadBindingOf } from "../lib/channels";
 import { ChannelIcon } from "./ChannelIcon";
@@ -261,8 +261,8 @@ const AgentChip: React.FC<{ name: string; harnessKind: string; quota: HarnessQuo
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
       <span className="truncate font-mono text-[11px] text-neutral-700 dark:text-neutral-300">{name}</span>
       {harness && (
-        <span data-testid="harness-chip" className="hidden shrink-0 items-center gap-1 text-neutral-500 lg:inline-flex">
-          <Terminal className="h-3 w-3" aria-hidden="true" />
+        <span data-testid="harness-chip" data-harness={harnessKind} className="hidden shrink-0 items-center gap-1 text-neutral-500 lg:inline-flex">
+          <HarnessIcon kind={harnessKind} className="h-3 w-3" />
           {harness}
         </span>
       )}

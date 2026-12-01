@@ -7,7 +7,7 @@ description: Agents that run their turns through the official Claude Code or Cod
 
 An agent's **runtime** decides what runs each of its turns. Most agents use Rocket's own loop. An agent whose runtime is **Claude Code** or **Codex** runs the vendor's official program instead, with the agent's prompt, skills, memories and MCP servers, and everything around the turn stays the same: the conversation streams in the cockpit and in Slack, steps and diffs appear as usual, approvals and questions come to you, and you can send a message while it works.
 
-You see it in the session's header: the agent's pill names the runtime, and its tooltip shows how much of your plan's current windows is used.
+You recognise it by its mark (Claude Code's coral spark, Codex's prompt): on the session in the sidebar, in a banner above the conversation, in the header's agent pill, and next to the agent in the agent picker and the agent list. Hover the mark for which program runs it, where, and who pays. The header's agent pill also shows, on hover, how much of your plan's current windows is used.
 
 ### Your plan's usage
 
