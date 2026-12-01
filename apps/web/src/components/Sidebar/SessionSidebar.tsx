@@ -28,8 +28,8 @@ import {
   CalendarClock,
   Brain,
   History,
+  Building2,
   Users,
-  UsersRound,
   Loader2,
   Search,
   PanelLeftOpen,
@@ -345,7 +345,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({ onSelectSession 
                 onClick={() => toggleView("team")}
                 className="h-7 w-7"
               >
-                <UsersRound className="h-3.5 w-3.5" />
+                <Users className="h-3.5 w-3.5" />
               </IconButton>
               <IconButton
                 label="Shared"
@@ -385,7 +385,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({ onSelectSession 
                   onClick={handleToggleOrganizationView}
                   className="h-7 w-7"
                 >
-                  <Users className="h-3.5 w-3.5" />
+                  <Building2 className="h-3.5 w-3.5" />
                 </IconButton>
               )}
             </div>

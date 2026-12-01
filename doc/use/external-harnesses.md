@@ -7,13 +7,13 @@ description: Agents that run their turns through the official Claude Code or Cod
 
 An agent's **runtime** decides what runs each of its turns. Most agents use Rocket's own loop. An agent whose runtime is **Claude Code** or **Codex** runs the vendor's official program instead, with the agent's prompt, skills, memories and MCP servers, and everything around the turn stays the same: the conversation streams in the cockpit and in Slack, steps and diffs appear as usual, approvals and questions come to you, and you can send a message while it works.
 
-You see it in the session's header: a chip names the runtime and how much of your plan's current windows is used.
+You see it in the session's header: the agent's pill names the runtime, and its tooltip shows how much of your plan's current windows is used.
 
 ### Your plan's usage
 
 Claude Code and Codex report what your plan has left while they work, so Rocket shows it as of your latest turn, never live:
 
-* the **session header** chip: live while a turn runs, otherwise the last report with its age (`· 12 min ago`); hover it for each window and when it resets;
+* the **session header**: the agent's pill names the harness; hover it for each window, when it resets and how old the report is (live while a turn runs). Once a window passes 80%, the pill shows it (`5 hours 85%`);
 * the session's **usage** panel, under **Plan usage**;
 * **Settings → Subscriptions & runners**: on your Claude subscription, and on each runner for the turns it ran with your own sign-in (Codex included).
 

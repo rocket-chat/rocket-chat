@@ -28,6 +28,15 @@ import { SessionTitle } from "./SessionTitle";
 import { statusOf, STATUS_LABEL, type SessionStatus } from "../lib/session-groups";
 
 /** The one status vocabulary, shared with the sidebar: working, needs you, waiting, failed, ready. */
+// One word in the header; the full sentence (STATUS_LABEL) is its tooltip.
+const STATUS_SHORT: Record<SessionStatus, string> = {
+  idle: "Ready",
+  working: "Working",
+  needs_you: "Needs you",
+  waiting: "Waiting",
+  failed: "Failed",
+};
+
 const StatusChip: React.FC<{ status: SessionStatus; tokenRate: number }> = ({ status, tokenRate }) => {
   const tone: Record<SessionStatus, string> = {
     working: "border-brand/30 text-brand",
@@ -37,14 +46,19 @@ const StatusChip: React.FC<{ status: SessionStatus; tokenRate: number }> = ({ st
     idle: "border-surface-border text-neutral-700 dark:text-neutral-300",
   };
   return (
-    <div data-testid="status-chip" data-status={status} className={`flex items-center gap-1.5 rounded-md border bg-surface-card px-2.5 py-1 text-[11px] ${tone[status]}`}>
+    <div
+      data-testid="status-chip"
+      data-status={status}
+      title={status === "idle" ? "Ready for your next message" : STATUS_LABEL[status]}
+      className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border bg-surface-card px-2.5 text-[11px] ${tone[status]}`}
+    >
       {status === "working" ? (
         <Zap className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
       ) : (
         <span className={`h-1.5 w-1.5 rounded-full ${status === "idle" ? "bg-emerald-500" : status === "needs_you" ? "bg-amber-500" : status === "failed" ? "bg-rose-500" : "bg-sky-500"}`} aria-hidden="true" />
       )}
-      <span>{status === "idle" ? "Ready" : status === "working" ? "Working" : STATUS_LABEL[status]}</span>
-      {status === "working" && tokenRate > 0 && <span className="hidden text-neutral-500 sm:inline">· {tokenRate} tok/s</span>}
+      <span>{STATUS_SHORT[status]}</span>
+      {status === "working" && tokenRate > 0 && <span className="hidden text-neutral-500 xl:inline">· {tokenRate} tok/s</span>}
     </div>
   );
 };
@@ -101,7 +115,7 @@ export const FlightTelemetryHeader: React.FC = () => {
   return (
     <header className="sticky top-0 z-30 h-14 shrink-0 px-4 sm:px-6 bg-surface-base/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between select-none transition-colors">
       {/* Left: Sidebar toggle, Thread Title & Model Tag */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {!isLeftSidebarOpen && (
           <div className="flex items-center gap-2">
             <IconButton label="Expand Sessions Sidebar" onClick={() => setIsLeftSidebarOpen(true)}>
@@ -126,7 +140,7 @@ export const FlightTelemetryHeader: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             data-testid={binding.platform === "slack" ? "open-in-slack" : "open-thread-header"}
-            className="hidden sm:inline-flex items-center gap-1 shrink-0 text-xs text-neutral-500 hover:text-brand dark:text-neutral-400"
+            className="hidden lg:inline-flex items-center gap-1 shrink-0 whitespace-nowrap text-xs text-neutral-500 hover:text-brand dark:text-neutral-400"
           >
             <ChannelIcon platform={binding.platform} />
             Open in {binding.label}
@@ -135,18 +149,12 @@ export const FlightTelemetryHeader: React.FC = () => {
 
         <div className="h-3.5 w-px bg-surface-border hidden sm:block" />
 
-        {/* Real Model / Persona Tag */}
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400 bg-surface-card hover:bg-surface-elevated px-2 py-0.5 rounded border border-surface-border transition-colors">
-          <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-          <span className="font-mono text-[11px] text-neutral-700 dark:text-neutral-300">
-            {activeModelDisplayName}
-          </span>
-        </div>
-        {harnessKind && <HarnessChip kind={harnessKind} quota={chipQuota} />}
+        {/* Who answers: the agent or model, and the harness that runs it */}
+        <AgentChip name={activeModelDisplayName} harnessKind={harnessKind} quota={chipQuota} />
       </div>
 
       {/* Right: run state, then view controls, then account */}
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex shrink-0 items-center gap-2 text-xs">
         <StatusChip
           status={session ? (isExecuting && statusOf(session) !== "needs_you" ? "working" : statusOf(session)) : isExecuting ? "working" : "idle"}
           tokenRate={tokenRate}
@@ -166,7 +174,7 @@ export const FlightTelemetryHeader: React.FC = () => {
           <div
             data-testid="goal-chip"
             title="Budget used by this long task across its continuation turns"
-            className="hidden items-center gap-1.5 rounded-md border border-surface-border bg-surface-card px-2.5 py-1 text-[11px] text-neutral-600 dark:text-neutral-400 md:flex"
+            className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-surface-border bg-surface-card px-2.5 text-[11px] text-neutral-600 dark:text-neutral-400 2xl:flex"
           >
             <span>Long task</span>
             <span className="font-mono">{formatTokens(goal.consumedTokens)}</span>
@@ -187,10 +195,11 @@ export const FlightTelemetryHeader: React.FC = () => {
             data-testid="share-trigger"
             onClick={() => setIsShareOpen(true)}
             title="Share this session"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-border bg-surface-card px-2.5 text-xs text-foreground transition-colors hover:bg-surface-elevated"
+            aria-label="Share this session"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-surface-border bg-surface-card px-2.5 text-xs text-foreground transition-colors hover:bg-surface-elevated"
           >
             <Share2 className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Share</span>
+            <span className="hidden xl:inline">Share</span>
           </button>
         )}
 
@@ -222,25 +231,46 @@ export const FlightTelemetryHeader: React.FC = () => {
 };
 
 
-/** The external harness running the session, with its plan's windows when it reported them. */
-const HarnessChip: React.FC<{ kind: string; quota: HarnessQuota | null }> = ({ kind, quota }) => {
+// A plan window this full is worth seeing without opening anything.
+const PLAN_WARNING_PERCENT = 80;
+
+/**
+ * The agent (or model) that answers, and the harness that runs it. The plan's windows and when
+ * they were reported are in its tooltip and the usage panel; the chip shows the fullest window
+ * only once it nears its limit.
+ */
+const AgentChip: React.FC<{ name: string; harnessKind: string; quota: HarnessQuota | null }> = ({ name, harnessKind, quota }) => {
+  const harness = harnessKind ? HARNESS_TITLES[harnessKind as HarnessKind] ?? harnessKind : "";
   const windows = Object.entries(quota?.windows ?? {}).filter(([, w]) => w.utilization !== undefined);
-  const title = HARNESS_TITLES[kind as HarnessKind] ?? kind;
-  const summary = windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name} ${Math.round(w.utilization ?? 0)}%`).join(" · ");
-  const seen = seenAgo(quota?.as_of);
-  const detail = windows.length
-    ? [`Your plan, ${seen}:`, ...windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name}: ${windowSummary(w)}`)].join("\n")
-    : "";
+  const fullest = windows.reduce<[string, number] | null>(
+    (top, [label, w]) => (top === null || (w.utilization ?? 0) > top[1] ? [label, w.utilization ?? 0] : top),
+    null,
+  );
+  const plan = windows.length
+    ? [`Your plan, ${seenAgo(quota?.as_of) || "last reported at an unknown time"}:`, ...windows.map(([label, w]) => `${WINDOW_LABELS[label] ?? label}: ${windowSummary(w)}`)]
+    : harness
+      ? ["Your plan's usage shows after a turn reports it."]
+      : [];
+  const title = [harness ? `${name}, run by ${harness}` : name, ...plan].join("\n");
   return (
-    <span
-      data-testid="harness-chip"
-      title={detail || `${title} runs this session`}
-      className="hidden sm:inline-flex items-center gap-1 rounded border border-surface-border bg-surface-card px-2 py-0.5 text-[11px] text-neutral-600 dark:text-neutral-300"
+    <div
+      data-testid="agent-chip"
+      title={title}
+      className="hidden min-w-0 shrink items-center gap-1.5 whitespace-nowrap rounded border border-surface-border bg-surface-card px-2 py-0.5 text-xs text-neutral-500 transition-colors hover:bg-surface-elevated dark:text-neutral-400 md:flex"
     >
-      <Terminal className="h-3 w-3" aria-hidden="true" />
-      {title}
-      {summary && <span className="text-neutral-500">· {summary}</span>}
-      {summary && seen && <span data-testid="harness-chip-seen" className="text-neutral-500">· {seen.split(" · ")[1]}</span>}
-    </span>
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
+      <span className="truncate font-mono text-[11px] text-neutral-700 dark:text-neutral-300">{name}</span>
+      {harness && (
+        <span data-testid="harness-chip" className="hidden shrink-0 items-center gap-1 text-neutral-500 lg:inline-flex">
+          <Terminal className="h-3 w-3" aria-hidden="true" />
+          {harness}
+        </span>
+      )}
+      {fullest && fullest[1] >= PLAN_WARNING_PERCENT && (
+        <span data-testid="plan-warning" className="shrink-0 font-medium text-amber-600 dark:text-amber-400">
+          {WINDOW_LABELS[fullest[0]] ?? fullest[0]} {Math.round(fullest[1])}%
+        </span>
+      )}
+    </div>
   );
 };

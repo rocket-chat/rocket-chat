@@ -109,14 +109,31 @@ test.describe("External harnesses", () => {
       data: { id: `plan-usage-${Date.now()}`, name: agentName, role_title: "Engineer", system_prompt: "x", sandbox_enabled: true, harness: { kind: "claude_code", auth: "api_key", host: "sandbox", model: "", fallback: "refuse" } },
     });
     expect(created.ok()).toBeTruthy();
+    const agentId = (await created.json()).id as string;
+    const sessionId = (await (await request.post(`${API}/v1/sessions`, { data: { title: "A long conversation title that has to give way to the pills" } })).json()).session_id as string;
+    await request.patch(`${API}/v1/sessions/${sessionId}`, { data: { metadata: { agent_id: agentId, inference_mode: "agent" } } });
+    const none = { calls: 0, prompt_tokens: 0, cache_read_tokens: 0, cache_creation_tokens: 0, completion_tokens: 0, total_tokens: 0, cost_usd: 0, own_key_cost_usd: 0 };
+    await page.route(`**/v1/sessions/${sessionId}/usage`, (route) =>
+      route.fulfill({ json: { session_id: sessionId, totals: { ...none, calls: 3, cost_usd: 0.0014 }, turns: [], models: [], before_first_turn: none } }),
+    );
     try {
-      await page.goto("/");
-      await page.getByTestId("agent-model-picker").click();
-      await page.getByRole("button", { name: new RegExp(agentName) }).first().click();
-      const chip = page.getByTestId("harness-chip");
-      await expect(chip).toContainText("5 hours 24%");
-      await expect(page.getByTestId("harness-chip-seen")).toHaveText("· 12 min ago");
-      await expect(chip).toHaveAttribute("title", /Your plan, as of .* · 12 min ago/);
+      await page.goto(`/chat/${sessionId}`);
+      // The header names the harness; the plan's windows and their age are in its tooltip and
+      // the usage panel, and the header stays one line.
+      const chip = page.getByTestId("agent-chip");
+      await expect(page.getByTestId("harness-chip")).toHaveText("Claude Code");
+      await expect(chip).toHaveAttribute("title", /Your plan, as of .* · 12 min ago:\n5 hours: 24%/);
+      await expect(page.getByTestId("plan-warning")).toHaveCount(0);
+      await page.getByTestId("session-usage-chip").click();
+      await expect(page.getByTestId("session-usage-plan")).toContainText("5 hours");
+      await expect(page.getByTestId("session-usage-plan-seen")).toContainText("12 min ago");
+
+      // Every pill keeps to one line and the header does not overflow.
+      const header = page.locator("header").first();
+      expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      for (const id of ["status-chip", "session-usage-chip", "agent-chip"]) {
+        expect((await page.getByTestId(id).boundingBox())?.height ?? 0).toBeLessThanOrEqual(34);
+      }
     } finally {
       for (const agent of await (await request.get(`${API}/v1/agents`)).json()) {
         if (agent.name === agentName) await request.delete(`${API}/v1/agents/${agent.id}`);

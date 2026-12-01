@@ -118,7 +118,7 @@ export const SessionUsageChip: React.FC<{ sessionId: string | undefined; running
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
         title="Cost and context of this session"
-        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-surface-border bg-surface-card px-2.5 text-[11px] text-neutral-600 transition-colors hover:bg-surface-elevated dark:text-neutral-300"
+        className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-surface-border bg-surface-card px-2.5 text-[11px] text-neutral-600 transition-colors hover:bg-surface-elevated dark:text-neutral-300"
       >
         <Coins className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
         <span data-testid="session-usage-cost" className="font-mono font-medium text-foreground">
@@ -127,7 +127,7 @@ export const SessionUsageChip: React.FC<{ sessionId: string | undefined; running
         {contextFillPct != null && (
           <span
             data-testid="session-usage-ctx-fill"
-            className={`hidden font-mono md:inline ${
+            className={`hidden font-mono xl:inline ${
               contextFillPct >= 85
                 ? "text-rose-500 font-semibold"
                 : contextFillPct >= 70
