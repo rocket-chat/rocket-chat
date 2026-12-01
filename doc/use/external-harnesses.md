@@ -9,6 +9,8 @@ An agent's **runtime** decides what runs each of its turns. Most agents use Rock
 
 You see it in the session's header: a chip names the runtime and, for a subscription, how much of your plan's current windows is used.
 
+When you choose Claude Code or Codex in an agent's **Runtime**, the editor lists what you still have to set up for it to run for you: a runner to add or start, a subscription to connect, or a deployment rule that sends subscriptions to runners. Its links open the setup page in a new tab, and the list updates when you come back. Everyone who talks to the agent needs the same setup on their own account.
+
 ## Who pays
 
 The agent's **Runtime** settings choose one of:

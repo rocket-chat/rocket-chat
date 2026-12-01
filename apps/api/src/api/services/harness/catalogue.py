@@ -13,7 +13,11 @@ from dataclasses import dataclass
 
 from config_engine.cascading import model_is_allowed
 
-from specifications.interfaces.harness import HARNESS_PROVIDERS, HarnessUnavailableError
+from specifications.interfaces.harness import (
+    HARNESS_PROVIDERS,
+    HarnessSpec,
+    HarnessUnavailableError,
+)
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,11 @@ def governed_id(kind: str, model_id: str) -> str:
     """The id as the organization's model lists name it (``anthropic/...``)."""
     provider = HARNESS_PROVIDERS.get(kind, "")
     return model_id if "/" in model_id or not provider else f"{provider}/{model_id}"
+
+
+def shown_model(spec: HarnessSpec) -> str:
+    """The model a harness turn is named by in the cockpit (``anthropic/claude-sonnet-5-5``)."""
+    return governed_id(spec.kind, resolve_alias(spec.kind, spec.model))
 
 
 @dataclass(frozen=True)

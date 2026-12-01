@@ -138,15 +138,15 @@ _HARNESS_CREDENTIALS = "apps/api/src/api/services/harness/credentials.py"
 _DOMAINS: dict[str, tuple[SettingSpec, ...]] = {
     "harness": (
         _spec(
-            "enabled_kinds",
+            "blocked_kinds",
             "list",
             [],
             "org",
             _HARNESS_ADMISSION,
-            "External harnesses agents may run through: claude_code (Claude Code) and codex "
-            "(Codex). An agent whose harness is not listed is refused, and the agent editor greys "
-            "it out.",
-            label="Enabled harnesses",
+            "External harnesses agents may not run through in this organization: claude_code "
+            "(Claude Code), codex (Codex). Every other harness is available; an agent whose "
+            "harness is blocked is refused, and the agent editor greys it out.",
+            label="Blocked harnesses",
         ),
         _spec(
             "hosts",

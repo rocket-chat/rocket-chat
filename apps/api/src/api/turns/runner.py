@@ -35,6 +35,7 @@ from api.services.git_signing import (
     member_signing_for_turn,
 )
 from api.services.harness.admission import RUNNING_KEY, admit, running_marker
+from api.services.harness.catalogue import shown_model
 from api.services.harness.launch import note_thread_seen
 from api.services.mcp_turn import _mcp_tools_for_turn
 from api.services.mission_records import forge_writes_of
@@ -314,9 +315,10 @@ class TurnRunner:
         await req.store.create_session(session)
         return session
 
-    async def _record_binding(self, ctx: TurnContext, agent: tuple[str, str]) -> None:
+    async def _record_binding(self, ctx: TurnContext, agent: tuple[str, str], shown: str) -> None:
         """Record the agent and model this turn runs with on its user message (the history
-        keeps who answered) and as the session's selection (its next turn and tab start there)."""
+        keeps who answered, ``shown``) and as the session's selection (its next turn and tab
+        start there: the platform's model, which a harness agent does not use)."""
         req = self.req
         raw = not agent[0]
         agent_id, agent_name = agent
@@ -328,7 +330,7 @@ class TurnRunner:
                     message.agent_id, message.agent_name, message.model = (
                         agent_id,
                         agent_name,
-                        model,
+                        shown,
                     )
                     break
             if req.selection is None:
@@ -470,26 +472,31 @@ class TurnRunner:
         req, session = self.req, ctx.session
         await self._auto_title(ctx)
         agent = _answering_agent(ctx)
-        await self._record_binding(ctx, agent)
+        try:
+            harness = await self._admit_harness(ctx)
+        except HarnessUnavailableError:
+            # A refused harness turn still records which agent and harness were asked.
+            await self._record_binding(ctx, agent, _shown_model(ctx))
+            raise
+        shown_model = _shown_model(ctx)
+        await self._record_binding(ctx, agent, shown_model)
         await self._announce_start(
             {
                 "message": "Analyzing instruction...",
                 "agent_id": agent[0],
                 "agent_name": agent[1],
-                "model": ctx.effective_model,
+                "model": shown_model,
             }
         )
 
         _active_running_turns[req.session_id] = {
             "turn_index": ctx.trace.turn_index,
             "started_at": ctx.trace.started_at,
-            "model": ctx.effective_model,
+            "model": shown_model,
             "status": "running",
             "steps": ctx.state.executed_tools,
             "ctx": ctx,
         }
-
-        harness = await self._admit_harness(ctx)
 
         def _mark_processing(record: SessionRecord) -> None:
             record.is_processing = True
@@ -1020,6 +1027,12 @@ def _raw(binding: AgentBinding) -> AgentBinding:
         whitelisted_tools=None,
         policy=replace(binding.policy, tool_loading=loading),
     )
+
+
+def _shown_model(ctx: TurnContext) -> str:
+    """The model the cockpit names for this turn: the harness's when one runs it."""
+    spec = ctx.binding.policy.harness
+    return shown_model(spec) if spec is not None else ctx.effective_model
 
 
 def _answering_agent(ctx: TurnContext) -> tuple[str, str]:

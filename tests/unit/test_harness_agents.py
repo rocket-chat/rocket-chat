@@ -20,8 +20,9 @@ def _persona(org: str, **fields: object) -> AgentPersonaModel:
     )
 
 
-async def test_a_harness_the_organization_did_not_enable_is_refused() -> None:
-    with pytest.raises(PersonaError, match="not enabled"):
+async def test_a_harness_the_organization_blocked_is_refused() -> None:
+    await save_org_config(None, "ha_off", "harness", {"blocked_kinds": ["claude_code"]}, [])
+    with pytest.raises(PersonaError, match="blocked in this organization"):
         await save_persona(
             None,
             "ha_off",
@@ -32,7 +33,7 @@ async def test_a_harness_the_organization_did_not_enable_is_refused() -> None:
 
 
 async def test_a_harness_needs_a_sandbox() -> None:
-    await save_org_config(None, "ha_box", "harness", {"enabled_kinds": ["claude_code"]}, [])
+    await save_org_config(None, "ha_box", "harness", {}, [])
     persona = _persona(
         "ha_box", harness=HarnessSpecModel(kind="claude_code"), sandbox_enabled=False
     )
@@ -41,7 +42,7 @@ async def test_a_harness_needs_a_sandbox() -> None:
 
 
 async def test_a_saved_runtime_comes_back_whole() -> None:
-    await save_org_config(None, "ha_ok", "harness", {"enabled_kinds": ["claude_code"]}, [])
+    await save_org_config(None, "ha_ok", "harness", {}, [])
     spec = HarnessSpecModel(
         kind="claude_code",
         auth="api_key",

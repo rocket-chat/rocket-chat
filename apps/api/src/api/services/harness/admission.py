@@ -3,7 +3,8 @@
 The rules the platform enforces for external harnesses (the responsibility for how a member
 uses their own plan stays theirs):
 
-* the organization enabled the harness and the host, and the operator did not switch it off;
+* neither the organization nor the operator blocked the harness, and the organization allows
+  the host;
 * a subscription runs in a sandbox only where the operator allows it, and only in a session no
   one else can use: another person could not read the token, but could spend the member's plan;
 * one member runs at most ``harness.max_concurrent_turns_per_member`` harness turns at once;
@@ -54,10 +55,10 @@ async def harness_setup_problem(db_mgr: Any, org_id: str, kind: str, host: str) 
     title = HARNESS_TITLES.get(kind, kind)
     if kind in _listed(settings.get("disabled_kinds")):
         return f"{title} is switched off on this deployment."
-    if kind not in _listed(settings.get("enabled_kinds")):
+    if kind in _listed(settings.get("blocked_kinds")):
         return (
-            f"{title} is not enabled in this organization (Settings > Organization > Models > "
-            "External harnesses)."
+            f"{title} is blocked in this organization (Settings > Models & keys > External "
+            "harnesses)."
         )
     hosts = _listed(settings.get("hosts"))
     wanted = {"sandbox": {"sandbox"}, "runner": {"runner"}}.get(host, {"sandbox", "runner"})
@@ -108,7 +109,7 @@ async def choose_host(db_mgr: Any, org_id: str, requester: str, spec: HarnessSpe
         return replace(spec, host="sandbox")
     raise HarnessUnavailableError(
         "harness_unavailable",
-        "Your runner is offline: start it on your machine (Settings > Personal > Runners).",
+        "Your runner is offline: start it on your machine (Settings > Subscriptions & runners).",
     )
 
 

@@ -22,6 +22,7 @@ import asyncio
 import contextlib
 import json
 import os
+import shutil
 import signal
 import sys
 from typing import Any
@@ -31,6 +32,57 @@ VERSION = "1"
 MAX_LINE = 32 * 1024 * 1024
 MAX_STDERR = 8_000
 STOP_GRACE_SECONDS = 5.0
+# Claude Code's subprocess scrub needs bubblewrap on Linux and refuses to start without it.
+SCRUB_ENV = "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+BWRAP_PROBE_SECONDS = 5.0
+_bwrap_usable: bool | None = None
+
+
+async def bwrap_usable() -> bool:
+    """Whether bubblewrap can make a sandbox here: it needs user namespaces, which container
+    runtimes' default seccomp profiles deny. Probed once per supervisor."""
+    global _bwrap_usable
+    if _bwrap_usable is None:
+        _bwrap_usable = await _probe_bwrap()
+    return _bwrap_usable
+
+
+async def _probe_bwrap() -> bool:
+    bwrap = shutil.which("bwrap")
+    if bwrap is None:
+        return False
+    try:
+        probe = await asyncio.create_subprocess_exec(
+            bwrap,
+            "--ro-bind",
+            "/",
+            "/",
+            "true",
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
+    try:
+        return await asyncio.wait_for(probe.wait(), BWRAP_PROBE_SECONDS) == 0
+    # Python 3.10 (the oldest the supervisor runs on) has a separate asyncio.TimeoutError.
+    except asyncio.TimeoutError:  # noqa: UP041
+        probe.kill()
+        return False
+
+
+async def with_usable_scrub(env: dict[str, str]) -> dict[str, str]:
+    """``env`` with Claude Code's scrub off where bubblewrap cannot run.
+
+    Off loses only Claude Code's own layer: the credential still reaches the CLI on a pipe,
+    never in the environment its commands inherit; whether they could read the CLI's memory
+    then rests on the host's ptrace policy (Yama ``ptrace_scope`` 1 forbids it).
+    """
+    if env.get(SCRUB_ENV) != "1" or not sys.platform.startswith("linux"):
+        return env
+    if await bwrap_usable():
+        return env
+    return {**env, SCRUB_ENV: "0"}
 
 
 class FrameWriter:
@@ -99,6 +151,7 @@ class Supervisor:
                 return
         env = dict(os.environ)
         env.update({str(k): str(v) for k, v in (frame.get("env") or {}).items()})
+        env = await with_usable_scrub(env)
         pass_fds: tuple[int, ...] = ()
         secret_env = str(frame.get("secret_fd_env") or "")
         read_end = -1

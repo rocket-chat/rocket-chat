@@ -214,7 +214,7 @@ async def _runner_host(ctx: TurnContext, requester: str) -> Any:
     if host is None:
         raise HarnessUnavailableError(
             "harness_unavailable",
-            "Your runner went offline: start it on your machine (Settings > Personal > Runners).",
+            "Your runner went offline: start it on your machine (Settings > Subscriptions & runners).",
         )
     return host
 

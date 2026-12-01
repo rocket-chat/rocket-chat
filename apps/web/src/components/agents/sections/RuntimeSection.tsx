@@ -6,6 +6,7 @@ import { Field, Select } from "../../ui/Field";
 import { fetchHarnessOverview, type HarnessOverview } from "../../../lib/harness";
 import type { HarnessAuth, HarnessHost, HarnessKind, HarnessSpec } from "../../../types/mission";
 import type { SectionProps } from "./types";
+import { RuntimeReadiness } from "./RuntimeReadiness";
 
 const AUTH_LABELS: Record<HarnessAuth, string> = {
   subscription: "The requester's own subscription",
@@ -19,8 +20,12 @@ const HOST_LABELS: Record<HarnessHost, string> = {
   runner_then_sandbox: "Their runner when it is online, else the sandbox",
 };
 
-function defaultSpec(kind: HarnessKind): HarnessSpec {
-  return { kind, auth: kind === "codex" ? "api_key" : "subscription", host: "sandbox", model: "", fallback: "refuse" };
+/** Claude Code on the member's subscription, on a runner where this deployment keeps
+ * subscriptions out of sandboxes; Codex on an API key (its subscriptions run on runners only). */
+function defaultSpec(kind: HarnessKind, overview: HarnessOverview | null): HarnessSpec {
+  const auth: HarnessAuth = kind === "codex" ? "api_key" : "subscription";
+  const runnersOnly = auth === "subscription" && overview !== null && !overview.subscriptions_in_sandboxes && overview.hosts.includes("runner");
+  return { kind, auth, host: runnersOnly ? "runner" : "sandbox", model: "", fallback: "refuse" };
 }
 
 /** Whether the agent runs the platform's own loop or an external harness CLI, and how it pays. */
@@ -67,7 +72,7 @@ export const RuntimeSection: React.FC<SectionProps> = ({ draft, patch, canEdit }
               data-testid={`runtime-${kind.kind}`}
               disabled={!canEdit || (!kind.enabled && spec?.kind !== kind.kind)}
               checked={spec?.kind === kind.kind}
-              onChange={() => patch({ harness: defaultSpec(kind.kind), sandbox_enabled: true })}
+              onChange={() => patch({ harness: defaultSpec(kind.kind, overview), sandbox_enabled: true })}
             />
             <span>
               <strong>{kind.title}</strong>: the official {kind.title} program runs each turn, with this
@@ -80,6 +85,7 @@ export const RuntimeSection: React.FC<SectionProps> = ({ draft, patch, canEdit }
 
       {spec && (
         <>
+          {overview && <RuntimeReadiness spec={spec} overview={overview} />}
           <Field label="Model" hint="An alias follows the vendor's latest of that family; the turn pins it to an id the organization allows.">
             {(control) => (
               <Select {...control} data-testid="runtime-model" disabled={!canEdit} value={spec.model} onChange={(e) => update({ model: e.target.value })} className="max-w-sm">
@@ -92,7 +98,7 @@ export const RuntimeSection: React.FC<SectionProps> = ({ draft, patch, canEdit }
               </Select>
             )}
           </Field>
-          <Field label="Where it runs" hint="A runner is the requester's own machine or VM, connected under Settings > Personal > Runners.">
+          <Field label="Where it runs" hint="A runner is the requester's own machine or VM, added under Settings > Subscriptions & runners.">
             {(control) => (
               <Select {...control} data-testid="runtime-host" disabled={!canEdit} value={spec.host} onChange={(e) => update({ host: e.target.value as HarnessHost })} className="max-w-sm">
                 {hosts.map((host) => (

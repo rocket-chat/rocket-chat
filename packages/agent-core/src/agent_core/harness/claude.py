@@ -134,7 +134,8 @@ class ClaudeCodeAdapter(CliAdapter):
         return {
             **chores,
             "CLAUDE_CONFIG_DIR": f"{self._dir}/config",
-            # Commands the agent runs lose any credential-shaped variable Claude Code knows.
+            # Commands the agent runs lose any credential-shaped variable Claude Code knows. On
+            # Linux it needs bubblewrap; the supervisor turns it off where that cannot run.
             "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1",
             "DISABLE_AUTOUPDATER": "1",
             "IS_SANDBOX": "1",

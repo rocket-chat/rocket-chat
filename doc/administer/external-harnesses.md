@@ -5,15 +5,15 @@ description: Let agents run through the official Claude Code or Codex program, c
 
 # External harnesses
 
-An agent can run its turns through the official **Claude Code** or **Codex** program instead of Rocket's own loop (see [Claude Code and Codex agents](/use/external-harnesses)). Nothing is enabled by default.
+An agent can run its turns through the official **Claude Code** or **Codex** program instead of Rocket's own loop (see [Claude Code and Codex agents](/use/external-harnesses)). Both harnesses are available unless you block them; members' subscriptions are off until you allow them.
 
-## Enable
+## Settings
 
 **Settings → Models & keys → External harnesses** (`harness.*`, see the [settings reference](/administer/settings-reference)):
 
 | Setting | Effect |
 | --- | --- |
-| **Enabled harnesses** (`enabled_kinds`) | `claude_code`, `codex`. Agents with another runtime are refused, and the agent editor greys it out. |
+| **Blocked harnesses** (`blocked_kinds`) | `claude_code`, `codex`. Agents on a blocked harness are refused, and the agent editor greys it out. Empty by default: both are available. |
 | **Allowed hosts** (`hosts`) | `sandbox` (the session's sandbox) and `runner` (a member's own machine). |
 | **Allow members' subscriptions** (`allow_subscriptions`) | Members may connect their own Claude subscription and use it for their own requests. |
 | **Organization keys pay for harness turns** (`org_keys`) | The organization's and teams' provider keys may pay for API-key agents. Otherwise only members' own keys do. |
@@ -39,7 +39,7 @@ Each member accepts a notice that the use of their plan (personal or work) is th
 
 ## Credentials stay out of the agent's reach
 
-A credential reaches the program on a file descriptor (Claude Code) or over its own standard input (Codex), never in an environment variable, an argument or a file. The commands the agent runs get environments scrubbed of credentials, and token shapes are redacted from every output. On a runner, the member's token never reaches the platform.
+A credential reaches the program on a file descriptor (Claude Code) or over its own standard input (Codex), never in an environment variable, an argument or a file. The commands the agent runs get environments scrubbed of credentials, and token shapes are redacted from every output. Claude Code's own scrub needs bubblewrap on Linux, which most container runtimes do not let a sandbox run (no user namespaces); where it cannot run, the supervisor turns that one layer off, and the credential still never enters an environment the commands inherit. On a runner, the member's token never reaches the platform.
 
 ## Models
 

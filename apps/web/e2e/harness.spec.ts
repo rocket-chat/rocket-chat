@@ -19,7 +19,7 @@ test.describe("External harnesses", () => {
   });
 
   test("an agent's runtime is chosen in the editor and saved", async ({ page, request }) => {
-    await harnessSettings(request, { enabled_kinds: ["claude_code"] });
+    await harnessSettings(request, { blocked_kinds: ["codex"] });
     const agentName = `Claude engineer ${Date.now()}`;
     try {
       await page.goto("/settings/agents");
@@ -44,6 +44,34 @@ test.describe("External harnesses", () => {
         if (agent.name === agentName) await request.delete(`${API}/v1/agents/${agent.id}`);
       }
     }
+  });
+
+  test("choosing Claude Code says what is left to set up before it can run", async ({ page, request }) => {
+    await harnessSettings(request, { allow_subscriptions: true });
+    await page.goto("/settings/agents");
+    await page.getByTestId("agent-new").click();
+    await page.getByTestId("agent-section-runtime").click();
+    await page.getByTestId("runtime-claude_code").check();
+
+    // Subscriptions stay out of this deployment's sandboxes: the agent starts on a runner.
+    const readiness = page.getByTestId("runtime-readiness");
+    await expect(page.getByTestId("runtime-host")).toHaveValue("runner");
+    await expect(readiness).toHaveAttribute("data-ready", "false");
+    await expect(page.getByTestId("readiness-runner")).toHaveAttribute("data-state", "todo");
+    await expect(page.getByTestId("readiness-runner").getByRole("link")).toHaveAttribute("href", "/settings/user/harness");
+
+    await page.getByTestId("runtime-host").selectOption("sandbox");
+    await expect(page.getByTestId("readiness-subscription")).toContainText("only on runners");
+
+    await page.getByTestId("runtime-auth").selectOption("api_key");
+    await expect(page.getByTestId("readiness-api-key")).toHaveAttribute("data-state", "info");
+    await expect(readiness).toHaveAttribute("data-ready", "true");
+
+    const created = await request.post(`${API}/v1/harness/runners`, { data: { name: "Laptop" } });
+    expect(created.ok()).toBeTruthy();
+    await page.getByTestId("runtime-host").selectOption("runner");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.getByTestId("readiness-runner")).toContainText("Laptop is offline");
   });
 
   test("a subscription is connected only with the notice accepted, and shown by its fingerprint", async ({ page, request }) => {

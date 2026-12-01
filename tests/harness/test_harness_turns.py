@@ -57,7 +57,7 @@ class Harness:
 
     async def agent(self, org: str, **fields: Any) -> str:
         await save_org_config(
-            None, org, "harness", {"enabled_kinds": ["claude_code"], "org_keys": True}, []
+            None, org, "harness", {"org_keys": True}, []
         )
         harness = fields.pop("harness", {"kind": "claude_code", "auth": "api_key"})
         persona = AgentPersonaModel(
@@ -121,6 +121,25 @@ async def test_a_turn_streams_the_cli_steps_and_stores_its_answer(harness: Harne
     assert _status(outcome)["status"] == "completed" and _status(outcome).get("final")
     assert outcome.session.conversation_history[-1].content == "The command printed hi."
     assert "Looking at the repository." in outcome.text_of_events()
+
+
+async def test_the_turn_is_named_by_the_harness_model_not_the_platform_default(
+    harness: Harness,
+) -> None:
+    org = "harness_shown_model"
+    agent = await harness.agent(
+        org, harness={"kind": "claude_code", "auth": "api_key", "model": "sonnet"}
+    )
+    harness.script([{"answer": "ok"}])
+
+    outcome = await harness.turn(org, agent)
+
+    starts = [e.payload for e in outcome.events_of("status_changed") if e.payload.get("agent_id")]
+    assert starts and starts[0]["model"] == "anthropic/claude-sonnet-5-5"
+    asked = next(m for m in outcome.session.conversation_history if m.role == "user")
+    assert asked.model == "anthropic/claude-sonnet-5-5"
+    # The session's selection stays a platform model: switching to a native agent still works.
+    assert outcome.session.metadata.get("selected_model") != "anthropic/claude-sonnet-5-5"
 
 
 async def test_the_credential_reaches_the_cli_on_a_descriptor_never_its_environment(

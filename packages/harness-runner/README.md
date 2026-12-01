@@ -11,8 +11,8 @@ stdio channel (`specifications/interfaces/harness.py`, `SupervisorFrame`).
 
 ## Install
 
-The deployment serves the package matching its version; its Runners page (Settings > Personal >
-Runners) shows the exact command:
+The deployment serves the package matching its version; its runners page (Settings > Subscriptions &
+runners) shows the exact command:
 
 ```bash
 uv tool install https://<your-rocket>/v1/runners/package/rocket_runner-<version>-py3-none-any.whl

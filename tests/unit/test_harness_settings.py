@@ -23,16 +23,17 @@ def _session(org: str, **fields: object) -> SessionRecord:
 
 
 async def _enable(org: str, **extra: object) -> None:
-    await save_org_config(None, org, "harness", {"enabled_kinds": ["claude_code"], **extra}, [])
+    await save_org_config(None, org, "harness", dict(extra), [])
 
 
-@pytest.mark.setting("harness.enabled_kinds")
-async def test_a_harness_runs_only_once_the_organization_enabled_it() -> None:
-    assert "not enabled" in str(
+@pytest.mark.setting("harness.blocked_kinds")
+async def test_every_harness_runs_until_the_organization_blocks_it() -> None:
+    assert await harness_setup_problem(None, "hs_kinds", "claude_code", "sandbox") is None
+    await _enable("hs_kinds", blocked_kinds=["claude_code"])
+    assert "blocked in this organization" in str(
         await harness_setup_problem(None, "hs_kinds", "claude_code", "sandbox")
     )
-    await _enable("hs_kinds")
-    assert await harness_setup_problem(None, "hs_kinds", "claude_code", "sandbox") is None
+    assert await harness_setup_problem(None, "hs_kinds", "codex", "sandbox") is None
 
 
 @pytest.mark.setting("harness.hosts")

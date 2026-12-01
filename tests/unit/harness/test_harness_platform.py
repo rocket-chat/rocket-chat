@@ -196,3 +196,41 @@ async def test_the_supervisor_hands_the_secret_on_a_pipe_and_relays_mcp(tmp_path
     printed = [f["data"] for f in seen if f["t"] == "cli"]
     assert seen[0] == {"t": "ready", "version": "1"}
     assert printed == ["s3cret", "False"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("platform", "bwrap_works", "expected"),
+    [("linux", False, "0"), ("linux", True, "1"), ("darwin", False, "1")],
+)
+async def test_claude_codes_scrub_is_turned_off_only_where_bubblewrap_cannot_run(
+    monkeypatch: pytest.MonkeyPatch, platform: str, bwrap_works: bool, expected: str
+) -> None:
+    from rocket_runner import supervisor
+
+    async def probe() -> bool:
+        return bwrap_works
+
+    monkeypatch.setattr(supervisor.sys, "platform", platform)
+    monkeypatch.setattr(supervisor, "bwrap_usable", probe)
+    env = await supervisor.with_usable_scrub({supervisor.SCRUB_ENV: "1", "KEEP": "x"})
+    assert env == {supervisor.SCRUB_ENV: expected, "KEEP": "x"}
+    assert await supervisor.with_usable_scrub({"KEEP": "x"}) == {"KEEP": "x"}
+
+
+@pytest.mark.asyncio
+async def test_bubblewrap_that_is_missing_or_denied_is_not_usable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from rocket_runner import supervisor
+
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert await supervisor._probe_bwrap() is False
+    denied = tmp_path / "bwrap"
+    denied.write_text(
+        "#!/bin/sh\necho 'bwrap: No permissions to create new namespace' >&2\nexit 1\n"
+    )
+    denied.chmod(0o755)
+    assert await supervisor._probe_bwrap() is False
+    denied.write_text("#!/bin/sh\nexit 0\n")
+    assert await supervisor._probe_bwrap() is True

@@ -8,7 +8,7 @@ Every setting declares who decides it (**Policy**), its type, its default and th
 
 | Setting | Policy | Type / values | Default | Description |
 | :-- | :-- | :-- | :-- | :-- |
-| `enabled_kinds` | Organization | list | empty | External harnesses agents may run through: claude_code (Claude Code) and codex (Codex). An agent whose harness is not listed is refused, and the agent editor greys it out. |
+| `blocked_kinds` | Organization | list | empty | External harnesses agents may not run through in this organization: claude_code (Claude Code), codex (Codex). Every other harness is available; an agent whose harness is blocked is refused, and the agent editor greys it out. |
 | `hosts` | Organization | list | `['sandbox', 'runner']` | Where harness CLIs may run: sandbox (the session's sandbox) and runner (a member's own machine or VM, connected with a runner token). |
 | `allow_subscriptions` | Organization | bool | `False` | Let members connect their own Claude or ChatGPT subscription and use it for their own requests. Each member accepts that their plan's terms apply to their use (personal or work). In sandboxes this also needs the operator's switch. |
 | `subscriptions_in_sandboxes` | Operator (environment) | bool | `False` | Whether a member's subscription may run in this deployment's sandboxes (otherwise only on the member's own runner). Anthropic's terms allow a person to run the official Claude Code with their own subscription; check that this deployment's use fits them. |

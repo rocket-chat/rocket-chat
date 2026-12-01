@@ -93,13 +93,11 @@ class HarnessCredentials:
             return None, "This organization does not allow members' subscriptions for harnesses."
         found = await member_subscription(self._store, org_id, requester, spec.kind)
         if found is None:
-            return None, (
-                "Connect your subscription first (Settings > Personal > Keys & subscriptions)."
-            )
+            return None, ("Connect your subscription first (Settings > Subscriptions & runners).")
         if not terms_accepted(found):
             return None, (
-                "Accept the updated notice on your subscription (Settings > Personal > Keys & "
-                "subscriptions) before it is used again."
+                "Accept the updated notice on your subscription (Settings > Subscriptions & "
+                "runners) before it is used again."
             )
         return found, None
 
