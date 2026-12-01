@@ -196,6 +196,7 @@ export const createSessionsSlice: StateCreator<MissionStore, [], [], SessionsSli
         session.suggested_followup ||
         ((meta.suggested_followup as string) ?? null),
       statusMessage: "System Ready. Standing by for instructions.",
+      harnessStatus: null,
     });
 
     // Pre-fetch the session's artifacts so the list is visible without opening the drawer.
@@ -399,6 +400,7 @@ export const createSessionsSlice: StateCreator<MissionStore, [], [], SessionsSli
       checklist: [],
       suggestedFollowup: null,
       statusMessage: "System Ready. Standing by for instructions.",
+      harnessStatus: null,
     });
     return draft;
   },

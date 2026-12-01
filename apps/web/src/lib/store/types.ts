@@ -1,3 +1,4 @@
+import type { HarnessQuota } from "../harness";
 import type { AgentDraft } from "../../components/agents/draft";
 import type {
   TurnBinding,
@@ -147,6 +148,11 @@ export interface TurnProgress {
   currentTool: { name: string; startedAt: number } | null;
 }
 
+export interface HarnessStatusInfo {
+  kind: string;
+  quota: HarnessQuota | null;
+}
+
 export interface StreamSlice {
   connected: boolean;
   statusMessage: string;
@@ -184,6 +190,9 @@ export interface StreamSlice {
   /** The agent and model of the turn running now (from its "running" status). */
   turnBinding: TurnBinding | null;
   setTurnBinding: (binding: TurnBinding | null) => void;
+  /** The external harness running the session's turns and what its plan has left. */
+  harnessStatus: HarnessStatusInfo | null;
+  setHarnessStatus: (status: HarnessStatusInfo | null) => void;
   setConnected: (connected: boolean) => void;
   setStatusMessage: (msg: string) => void;
   setIsExecuting: (exec: boolean) => void;

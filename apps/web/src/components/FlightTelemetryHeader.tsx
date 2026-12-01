@@ -1,5 +1,7 @@
 "use client";
 
+import { HARNESS_TITLES, WINDOW_LABELS, windowSummary, type HarnessQuota } from "../lib/harness";
+import type { HarnessKind } from "../types/mission";
 import { SessionUsageChip } from "./SessionUsageChip";
 import { SpendLimitChip } from "./SpendLimitChip";
 import { useShallow } from "zustand/react/shallow";
@@ -17,6 +19,7 @@ import {
   PanelRightOpen,
   PanelLeftOpen,
   Share2,
+  Terminal,
 } from "lucide-react";
 import { threadBindingOf } from "../lib/channels";
 import { ChannelIcon } from "./ChannelIcon";
@@ -84,6 +87,7 @@ export const FlightTelemetryHeader: React.FC = () => {
   const [isShareOpen, setIsShareOpen] = useState(false);
 
   const turnBinding = useMissionStore((state) => state.turnBinding);
+  const harness = useMissionStore((state) => state.harnessStatus);
   // While a turn runs, the header names what is running it, not what the composer would pick next.
   const running = isExecuting && turnBinding !== null;
   const activeModelDisplayName = running
@@ -136,6 +140,7 @@ export const FlightTelemetryHeader: React.FC = () => {
             {activeModelDisplayName}
           </span>
         </div>
+        {harness && <HarnessChip kind={harness.kind} quota={harness.quota} />}
       </div>
 
       {/* Right: run state, then view controls, then account */}
@@ -211,5 +216,25 @@ export const FlightTelemetryHeader: React.FC = () => {
         <ShareDialog sessionId={session.session_id} onClose={() => setIsShareOpen(false)} />
       )}
     </header>
+  );
+};
+
+
+/** The external harness running the session, with its plan's windows when it reported them. */
+const HarnessChip: React.FC<{ kind: string; quota: HarnessQuota | null }> = ({ kind, quota }) => {
+  const windows = Object.entries(quota?.windows ?? {}).filter(([, w]) => w.utilization !== undefined);
+  const title = HARNESS_TITLES[kind as HarnessKind] ?? kind;
+  const summary = windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name} ${Math.round(w.utilization ?? 0)}%`).join(" · ");
+  const detail = windows.map(([name, w]) => `${WINDOW_LABELS[name] ?? name}: ${windowSummary(w)}`).join("\n");
+  return (
+    <span
+      data-testid="harness-chip"
+      title={detail || `${title} runs this session`}
+      className="hidden sm:inline-flex items-center gap-1 rounded border border-surface-border bg-surface-card px-2 py-0.5 text-[11px] text-neutral-600 dark:text-neutral-300"
+    >
+      <Terminal className="h-3 w-3" aria-hidden="true" />
+      {title}
+      {summary && <span className="text-neutral-500">· {summary}</span>}
+    </span>
   );
 };

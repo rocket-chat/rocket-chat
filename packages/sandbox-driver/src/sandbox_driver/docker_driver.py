@@ -31,6 +31,7 @@ from sandbox_driver.exceptions import (
     SandboxTimeoutError,
 )
 from sandbox_driver.patcher import apply_unified_diff
+from sandbox_driver.process import DockerProcess, shell_command
 from sandbox_driver.pty import SHELL_LAUNCHER, DockerPty
 from sandbox_driver.session_env import DEFAULT_SANDBOX_CACHE_ENV, SessionEnvMixin
 from sandbox_driver.tracing import traced_exec
@@ -51,6 +52,7 @@ from sandbox_driver.utils import (
 from specifications.interfaces.sandbox import (
     ExecResult,
     FileStat,
+    ProcessChannel,
     PtyChannel,
     SandboxDriverProtocol,
     SandboxStatus,
@@ -61,6 +63,10 @@ from specifications.interfaces.sandbox import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Where the harness tools are mounted, and the label recording which tools image a container has.
+HARNESS_TOOLS_MOUNT = "/opt/rocket-harness"
+HARNESS_TOOLS_LABEL = "rocket.harness_tools"
 
 
 class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnapshotter):
@@ -172,7 +178,11 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
 
             try:
                 existing = self._client.containers.get(container_name)
-                if existing.status == "running":
+                labels = existing.labels if isinstance(existing.labels, dict) else {}
+                mounted = labels.get(HARNESS_TOOLS_LABEL, "")
+                # A sandbox started before its agent ran a harness lacks the tools: recreate it
+                # (the workspace volume, and so everything in it, stays).
+                if existing.status == "running" and mounted == spec.harness_tools:
                     return
                 # Force remove non-running or crashed container to reset state
                 existing.remove(force=True)
@@ -193,6 +203,11 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
                 "rocket.managed": "true",
             }
             environment = {**DEFAULT_SANDBOX_CACHE_ENV, **dict(spec.env_vars)}
+            volumes = {volume_name: {"bind": "/workspace", "mode": "rw"}}
+            if spec.harness_tools:
+                tools = self._sync_harness_tools(spec.harness_tools)
+                volumes[tools] = {"bind": HARNESS_TOOLS_MOUNT, "mode": "ro"}
+                labels[HARNESS_TOOLS_LABEL] = spec.harness_tools
             network: str | None = None
             if is_restricted(spec):
                 # No route out except through the organization's allow-listing proxy.
@@ -208,7 +223,7 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
                     command=["tail", "-f", "/dev/null"],
                     detach=True,
                     working_dir="/workspace",
-                    volumes={volume_name: {"bind": "/workspace", "mode": "rw"}},
+                    volumes=volumes,
                     environment=environment,
                     labels=labels,
                     network=network,
@@ -240,6 +255,37 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
         async with self._lifecycle_lock(session_id):
             await run_blocking(_sync_start)
         self.record_activity(session_id)
+
+    def _sync_harness_tools(self, image: str) -> str:
+        """The volume holding ``image``'s harness tools, filled once per host and image.
+
+        Mounted read-only into every harness sandbox, so no sandbox image carries the CLIs and
+        a new release's CLIs are a new tools image, never a new sandbox image.
+        """
+        name = "rocket-harness-tools-" + re.sub(r"[^A-Za-z0-9_.-]", "-", image)[-120:]
+        try:
+            self._client.volumes.get(name)
+            return name
+        except docker.errors.NotFound:
+            pass
+        self._client.volumes.create(name=name, labels={"rocket.managed": "true"})
+        try:
+            self._client.images.get(image)
+        except docker.errors.ImageNotFound:
+            self._client.images.pull(image)
+        try:
+            self._client.containers.run(
+                image,
+                command=["sh", "-c", f"cp -a {HARNESS_TOOLS_MOUNT}/. /target/"],
+                volumes={name: {"bind": "/target", "mode": "rw"}},
+                remove=True,
+                network_mode="none",
+            )
+        except Exception:
+            # A half-filled volume would be reused as if complete: remove it.
+            self._client.volumes.get(name).remove(force=True)
+            raise
+        return name
 
     async def hibernate_sandbox(self, session_id: str) -> None:
         def _sync_hibernate() -> None:
@@ -621,6 +667,27 @@ class DockerSandboxDriver(SessionEnvMixin, SandboxDriverProtocol, WorkspaceSnaps
 
         exec_id, raw_socket = await run_blocking(_start)
         return DockerPty(self._client, exec_id, raw_socket)
+
+    async def open_process(
+        self,
+        session_id: str,
+        argv: list[str],
+        env: dict[str, str] | None = None,
+        workdir: str = "/workspace",
+    ) -> ProcessChannel:
+        """Start ``argv`` in the container with stdin attached and no TTY."""
+        self.record_activity(session_id)
+        container = await run_blocking(self._sync_get_container, session_id)
+        if container is None or container.status != "running":
+            raise SandboxNotFoundError(
+                f"Active sandbox container for session {session_id} not found."
+            )
+        return await DockerProcess.start(
+            self._client,
+            str(container.id or ""),
+            shell_command(argv, workdir, {}),
+            self.merged_env(session_id, env),
+        )
 
     async def adopt_existing_sandboxes(self) -> None:
         """Start idle tracking for managed containers and workspaces created before this process.

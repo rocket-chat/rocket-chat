@@ -17,6 +17,7 @@ members = [
     "llm-gateway",
     "mcp-runner",
     "rocket-chat",
+    "rocket-runner",
     "sandbox-driver",
     "slack-assistant",
 ]
@@ -3310,6 +3311,7 @@ dependencies = [
     { name = "llm-gateway" },
     { name = "mcp-runner" },
     { name = "pgvector" },
+    { name = "rocket-runner" },
     { name = "sandbox-driver" },
     { name = "slack-assistant" },
 ]
@@ -3343,6 +3345,7 @@ requires-dist = [
     { name = "llm-gateway", editable = "packages/llm-gateway" },
     { name = "mcp-runner", editable = "packages/mcp-runner" },
     { name = "pgvector", specifier = ">=0.5.0" },
+    { name = "rocket-runner", editable = "packages/harness-runner" },
     { name = "sandbox-driver", editable = "packages/sandbox-driver" },
     { name = "slack-assistant", editable = "packages/slack-assistant" },
 ]
@@ -3365,6 +3368,17 @@ dev = [
     { name = "types-jsonschema", specifier = ">=4.23" },
     { name = "types-pyyaml", specifier = ">=6.0" },
 ]
+
+[[package]]
+name = "rocket-runner"
+version = "0.11.2"
+source = { editable = "packages/harness-runner" }
+dependencies = [
+    { name = "websockets" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "websockets", specifier = ">=13.0" }]
 
 [[package]]
 name = "rpds-py"

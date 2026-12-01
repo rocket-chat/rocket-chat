@@ -23,3 +23,6 @@ DEFAULT_SANDBOX_IMAGE = _image("ROCKET_DEFAULT_SANDBOX_IMAGE", "sandbox")
 POLYGLOT_SANDBOX_IMAGE = _image("ROCKET_POLYGLOT_SANDBOX_IMAGE", "sandbox-polyglot")
 # The devbox plus Chromium and Playwright, for the ``browser`` capability.
 BROWSER_SANDBOX_IMAGE = _image("ROCKET_BROWSER_SANDBOX_IMAGE", "sandbox-browser")
+# The external-harness tools (the pinned Claude Code and Codex CLIs and the supervisor), mounted
+# read-only into the sandboxes of agents that run a harness, and into runners' containers.
+HARNESS_TOOLS_IMAGE = _image("ROCKET_HARNESS_TOOLS_IMAGE", "harness-tools")
