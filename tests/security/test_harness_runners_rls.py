@@ -43,7 +43,7 @@ async def test_runners_are_isolated_between_organizations() -> None:
     assert TEST_DATABASE_URL is not None
     db = DatabaseSessionManager(TEST_DATABASE_URL)
     org_a, alice = await _org_with_member(db)
-    org_b, bob = await _org_with_member(db)
+    org_b, _ = await _org_with_member(db)
     runner, token = await create_runner(db, org_a, alice, "laptop")
 
     assert await member_runners(db, org_b, alice) == []
