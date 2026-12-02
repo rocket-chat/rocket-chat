@@ -10,6 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `orchestrator`:
+- `sandboxes`:
+- `api`:
+- `web`:
+- `settings`:
+- `git`:
+- `helm`:
+
+### Changed
+
+### Fixed
+
+### Security
+
+## [0.12.0] - 2026-12-02
+
+### Added
 - `orchestrator`: agents can run their turns through an **external harness**, the official Claude Code or Codex CLI, instead of Rocket's loop (`agent_personas.harness`, migration `074`). The turn engine, cockpit, Slack, missions, approvals, questions and steering work unchanged; the agent's prompt, skills, memories, knowledge bases and MCP servers reach the CLI (skills as `SKILL.md` folders, platform tools and MCP servers through one `rocket` MCP server tunnelled to the turn's tool registry, with its gates). The session's permission mode applies to the CLI's own commands and edits. A warm CLI per session resumes its thread between turns.
 - `sandboxes`: `SandboxDriverProtocol.open_process` (Docker, Kubernetes, fake) runs a long-lived process with stdin open; the **harness tools image** (`ghcr.io/rocket-chat/harness-tools`, pinned Claude Code 2.1.333 and Codex 0.172.0, a standalone Python and the `rocket-harness` supervisor) is mounted read-only into the sandboxes of harness agents only.
 - `api`: members connect their own **Claude subscription** (`claude setup-token`) after accepting a responsibility notice (`/v1/harness/subscriptions`), and **runners** (`/v1/harness/runners`, `/v1/runners/connect`): the new `rocket-runner` package runs a member's harness turns on their own machine, in a local container by default, with their own sign-in. `GET /v1/harness` describes the harnesses and the organization's rules. Harness turns report quota and context use (`harness_status` events) and end with `harness_auth`, `harness_unavailable`, `harness_limit` or `model_not_allowed` when they cannot run.
