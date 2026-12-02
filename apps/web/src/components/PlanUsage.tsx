@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useShallow } from "zustand/react/shallow";
-import { HARNESS_TITLES, planUsageFor, seenAgo, usePlanUsage, WINDOW_LABELS, windowSummary, type HarnessQuota } from "../lib/harness";
+import { HARNESS_TITLES, planUsageFor, planWindowLines, seenAgo, usePlanUsage, type HarnessQuota } from "../lib/harness";
 import { useMissionStore } from "../lib/store";
 import type { HarnessKind } from "../types/mission";
 
@@ -29,31 +29,36 @@ export function useSessionPlan(): SessionPlan {
   return { kind, quota: liveQuota ?? planUsageFor(stored, kind, agentHarness?.host)?.quota ?? null };
 }
 
-/** The usage panel's view of the plan: each window, and when the CLI last reported it. */
+/** A plan's windows and when its CLI last reported them: the figures are only that recent. */
+export const PlanWindows: React.FC<{ quota: HarnessQuota | null; testId: string }> = ({ quota, testId }) => {
+  const lines = planWindowLines(quota);
+  if (lines.length === 0) return null;
+  return (
+    <div data-testid={testId} className="space-y-0.5 text-[11px] text-neutral-600 dark:text-neutral-300">
+      <ul className="flex flex-wrap gap-x-3">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <p data-testid={`${testId}-seen`} className="text-neutral-500">
+        Reported {seenAgo(quota?.as_of) || "at an unknown time"}; what you use elsewhere counts from your next turn here.
+      </p>
+    </div>
+  );
+};
+
+/** The usage panel's view of the plan behind the session's harness. */
 export const PlanUsageSection: React.FC = () => {
   const { kind, quota } = useSessionPlan();
   if (!kind) return null;
-  const windows = Object.entries(quota?.windows ?? {});
   const title = HARNESS_TITLES[kind as HarnessKind] ?? kind;
   return (
     <div data-testid="session-usage-plan">
       <h3 className="mb-1 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">Plan usage · {title}</h3>
-      {windows.length === 0 ? (
+      {planWindowLines(quota).length === 0 ? (
         <p className="text-[11px] text-neutral-500">Not reported yet: {title} reports it during a turn on your plan.</p>
       ) : (
-        <>
-          <ul className="space-y-0.5 text-[11px]">
-            {windows.map(([name, window]) => (
-              <li key={name} className="flex items-center justify-between gap-3">
-                <span className="text-neutral-600 dark:text-neutral-300">{WINDOW_LABELS[name] ?? name}</span>
-                <span className="font-mono text-foreground">{windowSummary(window) || "unknown"}</span>
-              </li>
-            ))}
-          </ul>
-          <p data-testid="session-usage-plan-seen" className="mt-1 text-[11px] text-neutral-500">
-            Last reported {seenAgo(quota?.as_of) || "at an unknown time"}; use of your plan elsewhere is not counted until then.
-          </p>
-        </>
+        <PlanWindows quota={quota} testId="session-usage-plan-windows" />
       )}
     </div>
   );

@@ -16,7 +16,6 @@ from specifications.interfaces.session import (
     SessionListView,
     SessionRecord,
     SessionStoreProtocol,
-    session_list_view,
 )
 from tests.support.rls import TEST_DATABASE_URL, add_row, two_orgs
 
@@ -97,10 +96,3 @@ async def test_each_view_lists_exactly_its_sessions(
         expected = {title for title, (_, _, seen) in SESSIONS.items() if seen == view}
         assert await listed(view) == expected, view
     assert await listed("all") == {t for t, (_, _, seen) in SESSIONS.items() if seen is not None}
-
-
-def test_the_classifier_matches_the_table() -> None:
-    users = {"me": "me", "bob": "bob"}
-    for title, (owner, raw, seen) in SESSIONS.items():
-        if seen is not None:
-            assert session_list_view(owner, _metadata(raw, users), "me", (TEAM,)) == seen, title

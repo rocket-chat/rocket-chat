@@ -126,7 +126,7 @@ test.describe("External harnesses", () => {
       await expect(page.getByTestId("plan-warning")).toHaveCount(0);
       await page.getByTestId("session-usage-chip").click();
       await expect(page.getByTestId("session-usage-plan")).toContainText("5 hours");
-      await expect(page.getByTestId("session-usage-plan-seen")).toContainText("12 min ago");
+      await expect(page.getByTestId("session-usage-plan-windows-seen")).toContainText("12 min ago");
 
       // Every pill keeps to one line and the header does not overflow.
       const header = page.locator("header").first();

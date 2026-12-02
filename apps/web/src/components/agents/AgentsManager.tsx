@@ -196,7 +196,7 @@ export const AgentsManager: React.FC = () => {
                 <span className="flex items-center justify-between gap-1">
                   <span className={`truncate font-semibold text-foreground ${item.enabled ? "" : "line-through"}`}>{item.name}</span>
                   <span className="flex shrink-0 items-center gap-1">
-                    {"harness" in item && <HarnessTag spec={item.harness} className="text-[10px] text-neutral-500" />}
+                    {"harness" in item && item.harness && <HarnessTag spec={item.harness} className="text-[10px] text-neutral-500" />}
                     {item.built_in && <span className="rounded border border-border px-1 text-[9px]">Built-in</span>}
                     {item.kind === "agent" && <OwnerBadge owned={item} />}
                   </span>

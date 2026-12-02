@@ -3,22 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import { Field, Select } from "../../ui/Field";
-import { fetchHarnessOverview, type HarnessOverview } from "../../../lib/harness";
+import { fetchHarnessOverview, HARNESS_AUTHS, HARNESS_HOSTS, type HarnessOverview } from "../../../lib/harness";
 import type { HarnessAuth, HarnessHost, HarnessKind, HarnessSpec } from "../../../types/mission";
 import type { SectionProps } from "./types";
 import { RuntimeReadiness } from "./RuntimeReadiness";
 
-const AUTH_LABELS: Record<HarnessAuth, string> = {
-  subscription: "The requester's own subscription",
-  api_key: "An API key",
-  subscription_then_api_key: "Their subscription, then their own API key at its limit",
-};
-
-const HOST_LABELS: Record<HarnessHost, string> = {
-  sandbox: "The session's sandbox",
-  runner: "The requester's runner (their machine)",
-  runner_then_sandbox: "Their runner when it is online, else the sandbox",
-};
 
 /** Claude Code on the member's subscription, on a runner where this deployment keeps
  * subscriptions out of sandboxes; Codex on an API key (its subscriptions run on runners only). */
@@ -39,11 +28,11 @@ export const RuntimeSection: React.FC<SectionProps> = ({ draft, patch, canEdit }
   const current = kinds.find((k) => k.kind === spec?.kind);
   const update = (changes: Partial<HarnessSpec>) => spec && patch({ harness: { ...spec, ...changes } });
   const allowedHosts = new Set(overview?.hosts ?? ["sandbox", "runner"]);
-  const hosts = (Object.keys(HOST_LABELS) as HarnessHost[]).filter((host) =>
+  const hosts = (Object.keys(HARNESS_HOSTS) as HarnessHost[]).filter((host) =>
     host === "runner_then_sandbox" ? allowedHosts.has("runner") && allowedHosts.has("sandbox") : allowedHosts.has(host),
   );
   // OpenAI does not permit ChatGPT sign-in through a hosted service: Codex subscriptions run on runners only.
-  const auths = (Object.keys(AUTH_LABELS) as HarnessAuth[]).filter(
+  const auths = (Object.keys(HARNESS_AUTHS) as HarnessAuth[]).filter(
     (auth) => !(spec?.kind === "codex" && auth !== "api_key" && spec.host === "sandbox"),
   );
 
@@ -103,7 +92,7 @@ export const RuntimeSection: React.FC<SectionProps> = ({ draft, patch, canEdit }
               <Select {...control} data-testid="runtime-host" disabled={!canEdit} value={spec.host} onChange={(e) => update({ host: e.target.value as HarnessHost })} className="max-w-sm">
                 {hosts.map((host) => (
                   <option key={host} value={host}>
-                    {HOST_LABELS[host]}
+                    {HARNESS_HOSTS[host].label}
                   </option>
                 ))}
               </Select>
@@ -114,7 +103,7 @@ export const RuntimeSection: React.FC<SectionProps> = ({ draft, patch, canEdit }
               <Select {...control} data-testid="runtime-auth" disabled={!canEdit} value={spec.auth} onChange={(e) => update({ auth: e.target.value as HarnessAuth })} className="max-w-sm">
                 {auths.map((auth) => (
                   <option key={auth} value={auth}>
-                    {AUTH_LABELS[auth]}
+                    {HARNESS_AUTHS[auth].label}
                   </option>
                 ))}
               </Select>

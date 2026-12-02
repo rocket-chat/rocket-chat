@@ -30,25 +30,27 @@ export const HarnessIcon: React.FC<{ kind: HarnessKind | string; className?: str
  * An agent's harness, wherever agents are listed or picked: its mark and name (and model), with
  * what that means on hover. Nothing for an agent that runs the platform's own loop.
  */
-export const HarnessTag: React.FC<{ spec: HarnessSpec | null | undefined; withModel?: boolean; className?: string }> = ({
-  spec,
-  withModel = false,
-  className = "",
-}) => {
-  if (!spec) return null;
+export const HarnessTag: React.FC<{
+  spec: Pick<HarnessSpec, "kind"> & Partial<HarnessSpec>;
+  label?: "none" | "name" | "model";
+  testId?: string;
+  className?: string;
+}> = ({ spec, label = "name", testId = "agent-harness", className = "" }) => {
   const title = HARNESS_TITLES[spec.kind] ?? spec.kind;
   return (
     <span
-      data-testid="agent-harness"
+      data-testid={testId}
       data-harness={spec.kind}
       title={harnessExplanation(spec.kind, spec.host, spec.auth)}
       className={`inline-flex shrink-0 items-center gap-1 ${className}`}
     >
-      <HarnessIcon kind={spec.kind} className="h-3 w-3" />
-      <span>
-        {title}
-        {withModel && spec.model ? ` · ${spec.model}` : ""}
-      </span>
+      <HarnessIcon kind={spec.kind} className={label === "none" ? "h-3.5 w-3.5" : "h-3 w-3"} />
+      {label !== "none" && (
+        <span>
+          {title}
+          {label === "model" && spec.model ? ` · ${spec.model}` : ""}
+        </span>
+      )}
     </span>
   );
 };

@@ -1,8 +1,8 @@
 "use client";
 
-import { HARNESS_TITLES, seenAgo, WINDOW_LABELS, windowSummary, type HarnessQuota } from "../lib/harness";
+import { HARNESS_TITLES, planWindowLines, seenAgo, WINDOW_LABELS, type HarnessQuota } from "../lib/harness";
 import { useSessionPlan } from "./PlanUsage";
-import { HarnessIcon } from "./HarnessIcon";
+import { HarnessTag } from "./HarnessIcon";
 import type { HarnessKind } from "../types/mission";
 import { SessionUsageChip } from "./SessionUsageChip";
 import { SpendLimitChip } from "./SpendLimitChip";
@@ -247,7 +247,7 @@ const AgentChip: React.FC<{ name: string; harnessKind: string; quota: HarnessQuo
     null,
   );
   const plan = windows.length
-    ? [`Your plan, ${seenAgo(quota?.as_of) || "last reported at an unknown time"}:`, ...windows.map(([label, w]) => `${WINDOW_LABELS[label] ?? label}: ${windowSummary(w)}`)]
+    ? [`Your plan, ${seenAgo(quota?.as_of) || "last reported at an unknown time"}:`, ...planWindowLines(quota)]
     : harness
       ? ["Your plan's usage shows after a turn reports it."]
       : [];
@@ -260,12 +260,7 @@ const AgentChip: React.FC<{ name: string; harnessKind: string; quota: HarnessQuo
     >
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
       <span className="truncate font-mono text-[11px] text-neutral-700 dark:text-neutral-300">{name}</span>
-      {harness && (
-        <span data-testid="harness-chip" data-harness={harnessKind} className="hidden shrink-0 items-center gap-1 text-neutral-500 lg:inline-flex">
-          <HarnessIcon kind={harnessKind} className="h-3 w-3" />
-          {harness}
-        </span>
-      )}
+      {harnessKind && <HarnessTag spec={{ kind: harnessKind as HarnessKind }} testId="harness-chip" className="hidden text-neutral-500 lg:inline-flex" />}
       {fullest && fullest[1] >= PLAN_WARNING_PERCENT && (
         <span data-testid="plan-warning" className="shrink-0 font-medium text-amber-600 dark:text-amber-400">
           {WINDOW_LABELS[fullest[0]] ?? fullest[0]} {Math.round(fullest[1])}%

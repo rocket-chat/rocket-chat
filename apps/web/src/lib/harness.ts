@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { HarnessKind } from "../types/mission";
+import type { HarnessAuth, HarnessHost, HarnessKind } from "../types/mission";
+import { timeAgo } from "./relative-time";
 
 /** A model a harness CLI can run (`/v1/harness`). */
 export interface HarnessModel {
@@ -136,10 +137,14 @@ export function planUsageFor(usage: PlanUsage[], kind: string, host?: string): P
 /** "as of 14:32 · 12 min ago": when the CLI last reported the plan's usage; "" when never. */
 export function seenAgo(asOf: number | undefined, now: number = Date.now()): string {
   if (!asOf) return "";
-  const seconds = Math.max(0, Math.round(now / 1000 - asOf));
-  const at = new Date(asOf * 1000).toLocaleString([], { weekday: seconds > 86400 ? "short" : undefined, hour: "2-digit", minute: "2-digit" });
-  const ago = seconds < 60 ? "just now" : seconds < 3600 ? `${Math.round(seconds / 60)} min ago` : seconds < 86400 ? `${Math.round(seconds / 3600)} h ago` : `${Math.round(seconds / 86400)} d ago`;
-  return `as of ${at} · ${ago}`;
+  const older = now - asOf * 1000 > 86_400_000;
+  const at = new Date(asOf * 1000).toLocaleString([], { weekday: older ? "short" : undefined, hour: "2-digit", minute: "2-digit" });
+  return `as of ${at} · ${timeAgo(asOf * 1000, now)}`;
+}
+
+/** Each reported window of a plan, as "5 hours: 24% · resets Tue 14:00". */
+export function planWindowLines(quota: HarnessQuota | null | undefined): string[] {
+  return Object.entries(quota?.windows ?? {}).map(([name, window]) => `${WINDOW_LABELS[name] ?? name}: ${windowSummary(window) || "unknown"}`);
 }
 
 export const listRunners = () => send<Runner[]>("/v1/harness/runners", "GET");
@@ -162,22 +167,25 @@ export const WINDOW_LABELS: Record<string, string> = {
   secondary: "Weekly",
 };
 
-const HOST_PHRASES: Record<string, string> = {
-  sandbox: "in the session's sandbox",
-  runner: "on the requester's own runner",
-  runner_then_sandbox: "on the requester's runner, or the sandbox when it is offline",
+/** Where a harness runs: the editor's option (`label`) and the hover sentences' words (`phrase`). */
+export const HARNESS_HOSTS: Record<HarnessHost, { label: string; phrase: string }> = {
+  sandbox: { label: "The session's sandbox", phrase: "in the session's sandbox" },
+  runner: { label: "The requester's runner (their machine)", phrase: "on the requester's own runner" },
+  runner_then_sandbox: { label: "Their runner when it is online, else the sandbox", phrase: "on the requester's runner, or the sandbox when it is offline" },
 };
-const AUTH_PHRASES: Record<string, string> = {
-  subscription: "paid by the requester's own plan",
-  api_key: "paid with an API key",
-  subscription_then_api_key: "paid by the requester's own plan, then their API key at its limit",
+
+/** Who pays for a harness turn, in the same two forms. */
+export const HARNESS_AUTHS: Record<HarnessAuth, { label: string; phrase: string }> = {
+  subscription: { label: "The requester's own subscription", phrase: "paid by the requester's own plan" },
+  api_key: { label: "An API key", phrase: "paid with an API key" },
+  subscription_then_api_key: { label: "Their subscription, then their own API key at its limit", phrase: "paid by the requester's own plan, then their API key at its limit" },
 };
 
 /** One sentence on what runs a harness session, where and who pays: the marks' hover text. */
 export function harnessExplanation(kind: string, host?: string, auth?: string): string {
   const title = HARNESS_TITLES[kind as HarnessKind] ?? kind;
-  const where = host ? HOST_PHRASES[host] : "";
-  const pays = auth ? AUTH_PHRASES[auth] : "";
+  const where = host ? HARNESS_HOSTS[host as HarnessHost]?.phrase ?? "" : "";
+  const pays = auth ? HARNESS_AUTHS[auth as HarnessAuth]?.phrase ?? "" : "";
   const details = [where, pays].filter(Boolean).join(", ");
   return `${title} runs this session: the official ${title} program answers with its own tools${details ? `, ${details}` : ""}.`;
 }

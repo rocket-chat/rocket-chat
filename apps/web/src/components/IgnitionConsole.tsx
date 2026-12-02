@@ -647,7 +647,7 @@ export const IgnitionConsole: React.FC<IgnitionConsoleProps> = ({
                       {activeAgent?.name || "Agent"}
                     </span>
                     {activeAgent?.harness ? (
-                      <HarnessTag spec={activeAgent.harness} withModel className="hidden text-[10px] text-muted-foreground md:inline-flex" />
+                      <HarnessTag spec={activeAgent.harness} label="model" className="hidden text-[10px] text-muted-foreground md:inline-flex" />
                     ) : (
                       <span className="text-[10px] text-muted-foreground font-mono hidden md:inline">
                         ({activeAgent?.model?.split("/").pop() || "default"})
@@ -709,7 +709,7 @@ export const IgnitionConsole: React.FC<IgnitionConsoleProps> = ({
                                   <div className="font-semibold text-xs truncate">{agent.name}</div>
                                   <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono truncate">
                                     {agent.harness ? (
-                                      <HarnessTag spec={agent.harness} withModel />
+                                      <HarnessTag spec={agent.harness} label="model" />
                                     ) : (
                                       <span>Model: {agent.model?.split("/").pop()}</span>
                                     )}

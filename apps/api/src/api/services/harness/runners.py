@@ -9,7 +9,7 @@ import hmac
 import secrets
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -220,6 +220,21 @@ async def authenticate(db_mgr: Any, raw: str) -> RunnerInfo | None:
         return replace(_info(row), org_id=token.org_id)
 
 
+async def _update_runner(
+    db_mgr: Any, org_id: str, runner_id: str, apply: Callable[[HarnessRunnerModel], None]
+) -> None:
+    """Apply a change to one runner's row, in the database or the in-memory store."""
+    if not _has_db(db_mgr):
+        row = await _row(db_mgr, None, org_id, runner_id)
+        if row is not None:
+            apply(row)
+        return
+    async with db_mgr.session(tenant_org_id=org_id) as session:
+        row = await _row(db_mgr, session, org_id, runner_id)
+        if row is not None:
+            apply(row)
+
+
 async def record_presence(
     db_mgr: Any,
     org_id: str,
@@ -242,15 +257,7 @@ async def record_presence(
         if isolation is not None:
             row.isolation = isolation
 
-    if not _has_db(db_mgr):
-        row = await _row(db_mgr, None, org_id, runner_id)
-        if row is not None:
-            apply(row)
-        return
-    async with db_mgr.session(tenant_org_id=org_id) as session:
-        row = await _row(db_mgr, session, org_id, runner_id)
-        if row is not None:
-            apply(row)
+    await _update_runner(db_mgr, org_id, runner_id, apply)
 
 
 async def record_runner_quota(
@@ -263,15 +270,7 @@ async def record_runner_quota(
         stored[kind] = merge_quota(stored.get(kind), quota)
         row.quota = stored
 
-    if not _has_db(db_mgr):
-        row = await _row(db_mgr, None, org_id, runner_id)
-        if row is not None:
-            apply(row)
-        return
-    async with db_mgr.session(tenant_org_id=org_id) as session:
-        row = await _row(db_mgr, session, org_id, runner_id)
-        if row is not None:
-            apply(row)
+    await _update_runner(db_mgr, org_id, runner_id, apply)
 
 
 def merge_quota(stored: Mapping[str, Any] | None, report: Mapping[str, Any]) -> dict[str, Any]:

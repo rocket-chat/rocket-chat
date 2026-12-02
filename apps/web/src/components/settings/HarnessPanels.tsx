@@ -13,16 +13,13 @@ import {
   listSubscriptions,
   removeRunner,
   HARNESS_TITLES,
-  seenAgo,
-  WINDOW_LABELS,
-  windowSummary,
   type HarnessOverview,
-  type HarnessQuota,
   type Runner,
   type RunnerCreated,
   type Subscription,
 } from "../../lib/harness";
 import type { HarnessKind } from "../../types/mission";
+import { PlanWindows } from "../PlanUsage";
 
 const card = "space-y-3 rounded-xl border border-border bg-surface p-4";
 
@@ -85,7 +82,6 @@ export const SubscriptionsPanel: React.FC = () => {
         </p>
       </div>
       {items.map((item) => {
-        const windows = Object.entries(item.quota?.windows ?? {});
         return (
           <div key={item.id} data-testid="subscription-row" className="space-y-1 rounded-lg border border-border/70 p-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -101,7 +97,7 @@ export const SubscriptionsPanel: React.FC = () => {
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Disconnect
               </button>
             </div>
-            {windows.length > 0 ? (
+            {Object.keys(item.quota?.windows ?? {}).length > 0 ? (
               <PlanWindows quota={item.quota} testId="subscription-quota" />
             ) : (
               <p className="text-muted-foreground">Plan usage shows after your first turn on it.</p>
@@ -237,28 +233,5 @@ export const RunnersPanel: React.FC = () => {
         </div>
       )}
     </section>
-  );
-};
-
-/** A plan's windows and when its CLI last reported them: the figures are only that recent. */
-const PlanWindows: React.FC<{ quota: HarnessQuota | null; testId: string }> = ({ quota, testId }) => {
-  const windows = Object.entries(quota?.windows ?? {});
-  if (windows.length === 0) return null;
-  const seen = seenAgo(quota?.as_of);
-  return (
-    <div data-testid={testId} className="space-y-0.5 text-muted-foreground">
-      <ul className="flex flex-wrap gap-3">
-        {windows.map(([name, window]) => (
-          <li key={name}>
-            {WINDOW_LABELS[name] ?? name}: {windowSummary(window) || "unknown"}
-          </li>
-        ))}
-      </ul>
-      {seen && (
-        <p data-testid={`${testId}-seen`} className="text-[11px]">
-          Reported by the CLI during your latest turn, {seen}. It changes as you use your plan elsewhere.
-        </p>
-      )}
-    </div>
   );
 };

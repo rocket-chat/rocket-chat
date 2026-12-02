@@ -2,8 +2,9 @@
 
 import { renameSession, threadBindingOf } from "../../lib/channels";
 import { ChannelIcon } from "../ChannelIcon";
-import { HarnessIcon } from "../HarnessIcon";
-import { harnessExplanation, sessionHarnesses } from "../../lib/harness";
+import { HarnessTag } from "../HarnessIcon";
+import { sessionHarnesses } from "../../lib/harness";
+import type { HarnessKind } from "../../types/mission";
 import { useShallow } from "zustand/react/shallow";
 import React, { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
@@ -632,15 +633,13 @@ const SessionRow: React.FC<SessionRowProps> = ({ session: s, selected, showOwner
               </span>
             )}
             {harnesses.map((kind) => (
-              <span
+              <HarnessTag
                 key={kind}
-                data-testid="session-harness"
-                data-harness={kind}
-                title={harnessExplanation(kind, agentHarness?.kind === kind ? agentHarness.host : undefined, agentHarness?.kind === kind ? agentHarness.auth : undefined)}
-                className="mr-1.5 flex shrink-0 items-center text-neutral-600 dark:text-neutral-300"
-              >
-                <HarnessIcon kind={kind} />
-              </span>
+                spec={agentHarness?.kind === kind ? agentHarness : { kind: kind as HarnessKind }}
+                label="none"
+                testId="session-harness"
+                className="mr-1.5 text-neutral-600 dark:text-neutral-300"
+              />
             ))}
             {renaming ? (
               <input
