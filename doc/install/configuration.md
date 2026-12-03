@@ -177,7 +177,7 @@ Command (stdio) MCP servers run in their own pod or container, the `mcp-runner` 
 | `GITHUB_TRIGGER_LABEL` | string | `ai-fix` | The issue label of the built-in mission of an organization that has no mission on GitHub events (see Missions). |
 | `GITLAB_URL` | string | `https://gitlab.com` | The GitLab the platform works with (gitlab.com or self-hosted): repositories on it are cloned through the git gateway, published and given merge requests. |
 | `GITLAB_WEBHOOK_SECRET` | string | `None` | The secret token of GitLab webhooks (`POST /v1/webhooks/gitlab?org=<organization id>`). Without it every GitLab webhook is refused. |
-| `GITLAB_TOKEN` | string | `None` | A deployment token used for GitLab repositories when the member added none of their own (Settings > Git & version control). |
+| `GITLAB_TOKEN` | string | `None` | A deployment token used for GitLab repositories when the member added none of their own (Settings > Git identity). |
 | `JIRA_WEBHOOK_SECRET` | string | `None` | Secret of Jira webhooks (`POST /v1/webhooks/jira?org=<organization id>`, `X-Hub-Signature: sha256=…`). Without it Jira webhooks are refused. |
 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | string | `None` | Where and as whom a session started from a Jira issue comments its outcome on the issue. |
 | `LINEAR_WEBHOOK_SECRET` | string | `None` | Signing secret of Linear webhooks (`POST /v1/webhooks/linear?org=<organization id>`). Without it Linear webhooks are refused. |

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
+import { useDismiss } from "../lib/useDismiss";
 import Link from "next/link";
 import { Brain, ChevronDown, FileText, History, LayoutPanelLeft, Settings } from "lucide-react";
 import { ThemeToggle } from "./Theme/ThemeToggle";
@@ -17,19 +18,7 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({ artifactCount, onMemory, onT
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  useDismiss(ref, open, () => setOpen(false));
 
   const item =
     "flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-foreground hover:bg-surface-elevated focus-visible:bg-surface-elevated focus-visible:outline-none";

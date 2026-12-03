@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
+import { useDismiss } from "../lib/useDismiss";
 import { ShieldCheck, Info } from "lucide-react";
 import { useClampIntoViewport } from "../lib/useClampIntoViewport";
 import { useMissionStore } from "../lib/store";
@@ -81,21 +82,7 @@ export const PermissionModePicker: React.FC<{ disabled?: boolean; bare?: boolean
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!showTooltip) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (tooltipRef.current && !tooltipRef.current.contains(e.target as Node)) {
-        setShowTooltip(false);
-      }
-    };
-    const handleEscape = (e: KeyboardEvent) => e.key === "Escape" && setShowTooltip(false);
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [showTooltip]);
+  useDismiss(tooltipRef, showTooltip, () => setShowTooltip(false));
 
   // The picker sits at the left of the composer, wherever the attach button and the window leave it.
   useClampIntoViewport(tooltipRef, showTooltip);

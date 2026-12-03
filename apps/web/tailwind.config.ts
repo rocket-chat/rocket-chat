@@ -45,13 +45,15 @@ const config: Config = {
           hover: "rgb(var(--primary-hover-rgb) / <alpha-value>)",
           dim: "var(--primary-dim)",
         },
-        amber: "#f59e0b",
+        // An object, not a string: a string replaces Tailwind's whole scale (amber-500, amber-700...),
+        // and every class using it then builds nothing.
+        amber: { DEFAULT: "#f59e0b" },
         cyan: {
           DEFAULT: "rgb(var(--cyan-rgb) / <alpha-value>)",
           glow: "rgba(56, 189, 248, 0.2)",
           dim: "rgba(56, 189, 248, 0.1)",
         },
-        violet: "#818cf8",
+        violet: { DEFAULT: "#818cf8" },
         diff: {
           add: "rgb(var(--diff-add-rgb) / <alpha-value>)",
           addBg: "var(--diff-add-bg)",

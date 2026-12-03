@@ -30,7 +30,8 @@ function presetLabel(source: string, names: Record<string, string> | undefined):
   return source;
 }
 
-/** Shared by every reset button below: `hover:bg-current/10` tints with each badge's own tone. */
+/** Shared by every reset button below. The hover tint is the foreground: Tailwind 3 cannot fade
+ *  `currentColor` (bg-current/10 builds nothing). */
 const ResetButton: React.FC<{ onReset: () => void }> = ({ onReset }) => (
   <button
     type="button"
@@ -39,7 +40,7 @@ const ResetButton: React.FC<{ onReset: () => void }> = ({ onReset }) => (
       e.stopPropagation();
       onReset();
     }}
-    className="rounded p-0.5 transition-colors hover:bg-current/10"
+    className="rounded p-0.5 transition-colors hover:bg-foreground/10"
     aria-label="Use the organization's value"
     title="Use the organization's value"
   >

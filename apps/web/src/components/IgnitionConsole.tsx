@@ -4,6 +4,7 @@ import { launchRocket } from "./LaunchRocket";
 import { HarnessTag } from "./HarnessIcon";
 import { useShallow } from "zustand/react/shallow";
 import React, { useState, useRef, useEffect } from "react";
+import { useDismiss } from "../lib/useDismiss";
 import { useMissionStore } from "../lib/store";
 import { newMessageId } from "../lib/message-id";
 import { loadDraft, saveDraft } from "../lib/draft";
@@ -203,16 +204,7 @@ export const IgnitionConsole: React.FC<IgnitionConsoleProps> = ({
   };
 
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsModeDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  useDismiss(dropdownRef, isModeDropdownOpen, () => setIsModeDropdownOpen(false));
 
   const stageFiles = (files: FileList | File[] | null | undefined) => {
     if (!files) return;

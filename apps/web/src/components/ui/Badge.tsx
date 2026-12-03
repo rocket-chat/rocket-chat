@@ -17,7 +17,7 @@ const TONES: Record<BadgeTone, string> = {
   warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25",
   danger: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25",
   info: "bg-cyan/10 text-cyan border-cyan/25",
-  purple: "bg-violet-500/10 text-violet-400 border-violet-500/25",
+  purple: "bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25",
 };
 
 const SHAPES: Record<BadgeShape, string> = {

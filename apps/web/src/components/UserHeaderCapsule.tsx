@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useDismiss } from "../lib/useDismiss";
 import { useSession, signOut } from "./AuthProvider";
 import Link from "next/link";
 import { ChevronDown, LogOut, User } from "lucide-react";
@@ -10,20 +11,18 @@ export function UserHeaderCapsule() {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const signOutRef = useRef<HTMLButtonElement>(null);
 
+  // A keyboard user lands on the menu's only action, and Escape hands focus back to the trigger
+  // rather than dropping it on the page body.
   useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", escape);
-    };
+    if (open) signOutRef.current?.focus();
   }, [open]);
+  useDismiss(ref, open, () => {
+    if (ref.current?.contains(document.activeElement)) triggerRef.current?.focus();
+    setOpen(false);
+  });
 
   const user = session?.user;
   const displayName = user?.name || user?.email?.split("@")[0] || "Developer";
@@ -46,8 +45,10 @@ export function UserHeaderCapsule() {
   return (
     <div className="relative shrink-0" ref={ref}>
       <button
+        ref={triggerRef}
         type="button"
         data-testid="user-menu-trigger"
+        aria-label={`Account: ${displayName}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -69,6 +70,7 @@ export function UserHeaderCapsule() {
             <p className="truncate text-[11px] text-neutral-500 dark:text-neutral-400">{user.email || orgId}</p>
           </div>
           <button
+            ref={signOutRef}
             role="menuitem"
             type="button"
             data-testid="sign-out"

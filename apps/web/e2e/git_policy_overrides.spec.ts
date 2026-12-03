@@ -19,7 +19,11 @@ test.describe("Personal git policy", () => {
     await expect(provenance).toHaveAttribute("data-provenance", "member");
     await expect(badge).toContainText("Yours");
 
-    await badge.getByRole("button", { name: "Use the organization's value" }).click();
+    const reset = badge.getByRole("button", { name: "Use the organization's value" });
+    await reset.hover();
+    // The hover tint is visible: a faded `currentColor` class built nothing and left it transparent.
+    await expect(reset).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await reset.click();
     await expect(provenance).not.toHaveAttribute("data-provenance", "member");
     await expect(page.getByText("follows the organization again")).toBeVisible();
   });
