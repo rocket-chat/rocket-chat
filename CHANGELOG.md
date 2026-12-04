@@ -10,6 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `orchestrator`:
+- `sandboxes`:
+- `api`:
+- `web`:
+- `settings`:
+- `git`:
+- `helm`:
+
+### Changed
+
+### Fixed
+
+### Security
+
+## [0.13.1] - 2026-12-04
+
+### Added
 - `orchestrator`: Claude Code and Codex agents in a sandbox get `clone_repository` and `set_active_repository` (the repository's setup, and the repository `git_push` publishes), durable waits (`wait_for`, `process_wait`, `github_watch`/`github_unwatch`; a registered wait ends the turn *waiting* as in Rocket's loop), `request_approval` and change proposals. A cloned repository's instructions reach the program in the tool's result.
 - `api`: a failed mission run records why (`error`, `error_kind` on `GET /v1/missions/{id}/runs`, migration `076`), and the mission's owner hears of it in a Slack direct message once per cause. A run a harness usage limit kept from starting is `postponed` and starts again from the same event when the limit resets (at most three times).
 - `api`: a subscription the provider refused is marked on `GET /v1/harness/subscriptions` (`refused`) until a turn on it works again; *subscription, then API key* agents use the key meanwhile.
